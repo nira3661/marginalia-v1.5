@@ -38,6 +38,11 @@ type AuthResponse = {
   isAdmin?: boolean;
 };
 
+export type RegisterResponse = {
+  success: boolean;
+  message: string;
+};
+
 type AuthState = {
   user: AuthUser | null;
   loading: boolean;
@@ -45,7 +50,7 @@ type AuthState = {
   isWriter: boolean;
   isAdmin: boolean;
   signIn: (email: string, password: string) => Promise<AuthResponse>;
-  signUp: (email: string, password: string) => Promise<AuthResponse>;
+  signUp: (email: string, password: string) => Promise<RegisterResponse>;
   signOut: () => void;
   refreshAuth: () => Promise<void>;
 };
@@ -119,19 +124,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signUp = useCallback(
-    async (email: string, password: string): Promise<AuthResponse> => {
-      const res = await apiFetch<AuthResponse>("/auth/register", {
+    async (email: string, password: string): Promise<RegisterResponse> => {
+      return apiFetch<RegisterResponse>("/auth/register", {
         method: "POST",
         body: { email, password },
         token: null,
       });
-      if (res.token) setStoredToken(res.token);
-      applySession(res.user, res.roles ?? []);
-      router.invalidate();
-      await queryClient.invalidateQueries();
-      return res;
     },
-    [applySession, router, queryClient],
+    [],
   );
 
   const signOut = useCallback(() => {

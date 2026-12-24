@@ -7,6 +7,8 @@ import {
   loginValidation,
   register,
   registerValidation,
+  resendVerification,
+  resendVerificationValidation,
   resetPassword,
   resetPasswordValidation,
   verifyEmail,
@@ -19,6 +21,7 @@ const router = Router();
 
 router.post("/register", registerValidation, validate, register);
 router.get("/verify-email", verifyEmailValidation, validate, verifyEmail);
+router.post("/resend-verification", resendVerificationValidation, validate, resendVerification);
 router.post("/login", loginValidation, validate, login);
 router.get("/me", authenticate, getMe);
 router.post("/forgot-password", forgotPasswordValidation, validate, forgotPassword);

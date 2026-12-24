@@ -28,7 +28,7 @@ type VerifyState =
 
 function VerifyEmailPage() {
   const { token } = Route.useSearch();
-  const { user, isWriter, refreshAuth } = useAuth();
+  const { refreshAuth } = useAuth();
   const [state, setState] = useState<VerifyState>(
     token
       ? { status: "verifying" }
@@ -51,7 +51,7 @@ function VerifyEmailPage() {
         if (cancelled) return;
         setState({
           status: "success",
-          message: res.message || "Your email address has been verified.",
+          message: res.message || "Your account is now ready. You can sign in below.",
         });
         if (getStoredToken()) {
           await refreshAuth();
@@ -93,20 +93,12 @@ function VerifyEmailPage() {
         {state.status === "success" && (
           <>
             <CheckCircle2 className="mx-auto h-8 w-8 text-primary" />
-            <h1 className="mt-4 font-serif text-2xl italic">email verified</h1>
+            <h1 className="mt-4 font-serif text-2xl italic">Email verified!</h1>
             <p className="mt-2 text-xs text-muted-foreground">{state.message}</p>
             <div className="mt-6 flex flex-col gap-2">
-              {user ? (
-                <Button asChild className="h-10">
-                  <Link to={isWriter ? "/studio" : "/"}>
-                    {isWriter ? "Go to studio" : "Start reading"}
-                  </Link>
-                </Button>
-              ) : (
-                <Button asChild className="h-10">
-                  <Link to="/auth">Sign in</Link>
-                </Button>
-              )}
+              <Button asChild className="h-10">
+                <Link to="/auth">Sign in</Link>
+              </Button>
             </div>
           </>
         )}
@@ -118,9 +110,7 @@ function VerifyEmailPage() {
             <p className="mt-2 text-xs text-muted-foreground">{state.message}</p>
             <div className="mt-6 flex flex-col gap-2">
               <Button asChild variant="outline" className="h-10">
-                <Link to={user ? "/" : "/auth"}>
-                  {user ? "Back to reading room" : "Back to sign in"}
-                </Link>
+                <Link to="/auth">Back to sign in</Link>
               </Button>
             </div>
           </>

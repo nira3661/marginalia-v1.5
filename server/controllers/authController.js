@@ -11,7 +11,10 @@ import { sendEmail } from "../utils/sendEmail.js";
 
 const BCRYPT_ROUNDS = 12;
 const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds
 const RESET_PASSWORD_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const RESEND_VERIFICATION_MESSAGE =
+  "If an unverified account exists for that email, a new verification link has been sent.";
 const FORGOT_PASSWORD_MESSAGE =
   "If an account with that email exists, a reset link has been sent.";
 
@@ -33,6 +36,26 @@ function serializeUser(user) {
     ...obj,
     isVerified: Boolean(obj.isVerified),
   };
+}
+
+function buildVerificationEmailHtml(verifyUrl) {
+  return `
+    <div style="font-family: Georgia, serif; max-width: 520px; margin: 0 auto; color: #1c1917;">
+      <h1 style="font-style: italic; font-weight: 400;">welcome to Marginalia</h1>
+      <p style="font-family: system-ui, sans-serif; font-size: 14px; line-height: 1.6;">
+        Please confirm your email address by following the link below. This link expires in 24 hours.
+      </p>
+      <p style="margin: 24px 0;">
+        <a href="${verifyUrl}" style="display: inline-block; padding: 10px 20px; background: #1c1917; color: #fafaf9; text-decoration: none; border-radius: 999px; font-family: system-ui, sans-serif; font-size: 14px;">
+          Verify email address
+        </a>
+      </p>
+      <p style="font-family: system-ui, sans-serif; font-size: 12px; color: #78716c;">
+        If the button does not work, copy and paste this link into your browser:<br />
+        <a href="${verifyUrl}" style="color: #57534e;">${verifyUrl}</a>
+      </p>
+    </div>
+  `;
 }
 
 export const registerValidation = [
@@ -74,6 +97,16 @@ export const verifyEmailValidation = [
     .withMessage("Verification token is required"),
 ];
 
+export const resendVerificationValidation = [
+  body("email")
+    .trim()
+    .notEmpty()
+    .withMessage("Email is required")
+    .isEmail()
+    .withMessage("Please provide a valid email address")
+    .normalizeEmail(),
+];
+
 export const forgotPasswordValidation = [
   body("email")
     .trim()
@@ -100,9 +133,8 @@ export const resetPasswordValidation = [
 
 /**
  * POST /api/auth/register
- * Registers a new user with bcryptjs password hashing, runs atomic first-owner
- * bootstrap (assigning admin + writer to the very first account), sends an email
- * verification link via Resend, and returns a JWT.
+ * Registers a new unverified user with bcryptjs password hashing, runs atomic
+ * first-owner bootstrap, and sends an email verification link. Does NOT issue a JWT.
  */
 export async function register(req, res, next) {
   try {
@@ -129,30 +161,13 @@ export async function register(req, res, next) {
 
     await assignFirstOwner(user._id);
     const roles = await getUserRoles(user._id);
-    const token = signAuthToken(user);
 
     const verifyUrl = `${getFrontendUrl()}/verify-email?token=${encodeURIComponent(rawVerificationToken)}`;
     try {
       await sendEmail({
         to: user.email,
         subject: "Verify your email — Marginalia",
-        html: `
-          <div style="font-family: Georgia, serif; max-width: 520px; margin: 0 auto; color: #1c1917;">
-            <h1 style="font-style: italic; font-weight: 400;">welcome to Marginalia</h1>
-            <p style="font-family: system-ui, sans-serif; font-size: 14px; line-height: 1.6;">
-              Please confirm your email address by following the link below. This link expires in 24 hours.
-            </p>
-            <p style="margin: 24px 0;">
-              <a href="${verifyUrl}" style="display: inline-block; padding: 10px 20px; background: #1c1917; color: #fafaf9; text-decoration: none; border-radius: 999px; font-family: system-ui, sans-serif; font-size: 14px;">
-                Verify email address
-              </a>
-            </p>
-            <p style="font-family: system-ui, sans-serif; font-size: 12px; color: #78716c;">
-              If the button does not work, copy and paste this link into your browser:<br />
-              <a href="${verifyUrl}" style="color: #57534e;">${verifyUrl}</a>
-            </p>
-          </div>
-        `,
+        html: buildVerificationEmailHtml(verifyUrl),
       });
     } catch (emailErr) {
       logger.error("Failed to send verification email on register", {
@@ -162,14 +177,16 @@ export async function register(req, res, next) {
       });
     }
 
-    logger.info("User registered", { userId: user._id, email: user.email, roles });
+    logger.info("User registered (awaiting email verification)", {
+      userId: user._id,
+      email: user.email,
+      roles,
+    });
 
     return res.status(201).json({
-      status: "success",
-      token,
-      user: serializeUser(user),
-      roles,
-      isWriter: roles.includes("writer"),
+      success: true,
+      message:
+        "Account created. Please check your email to verify your account before signing in.",
     });
   } catch (err) {
     return next(err);
@@ -215,9 +232,67 @@ export async function verifyEmail(req, res, next) {
 }
 
 /**
+ * POST /api/auth/resend-verification
+ * Public endpoint. Issues a fresh 24-hour verification token (with a 60s cooldown)
+ * for an unverified account and always returns a generic 200 message to prevent enumeration.
+ */
+export async function resendVerification(req, res, next) {
+  try {
+    const { email } = req.body;
+    const user = await User.findOne({ email }).select("+verificationToken +verificationExpires");
+
+    if (user && !user.isVerified) {
+      const issuedAt = user.verificationExpires
+        ? user.verificationExpires.getTime() - VERIFICATION_TTL_MS
+        : 0;
+      const inCooldown = issuedAt > 0 && Date.now() - issuedAt < RESEND_COOLDOWN_MS;
+
+      if (!inCooldown) {
+        const prevToken = user.verificationToken;
+        const prevExpires = user.verificationExpires;
+        const rawVerificationToken = generateToken();
+        user.verificationToken = hashToken(rawVerificationToken);
+        user.verificationExpires = new Date(Date.now() + VERIFICATION_TTL_MS);
+        await user.save();
+
+        const verifyUrl = `${getFrontendUrl()}/verify-email?token=${encodeURIComponent(rawVerificationToken)}`;
+        try {
+          await sendEmail({
+            to: user.email,
+            subject: "Verify your email — Marginalia",
+            html: buildVerificationEmailHtml(verifyUrl),
+          });
+        } catch (emailErr) {
+          user.verificationToken = prevToken;
+          user.verificationExpires = prevExpires;
+          await user.save();
+          logger.error("Failed to resend verification email", {
+            userId: user._id,
+            email: user.email,
+            message: emailErr instanceof Error ? emailErr.message : String(emailErr),
+          });
+        }
+      } else {
+        logger.info("Resend verification skipped due to 60s cooldown", {
+          userId: user._id,
+          email: user.email,
+        });
+      }
+    }
+
+    return res.status(200).json({
+      status: "success",
+      message: RESEND_VERIFICATION_MESSAGE,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
  * POST /api/auth/login
- * Authenticates an email/password user and returns a signed JWT + roles.
- * Unverified users are not blocked so legacy accounts keep working smoothly.
+ * Authenticates an email/password user and blocks sign-in with 403 EMAIL_NOT_VERIFIED
+ * until the user's email address is verified.
  */
 export async function login(req, res, next) {
   try {
@@ -231,6 +306,14 @@ export async function login(req, res, next) {
     const matches = await bcrypt.compare(password, user.password_hash);
     if (!matches) {
       return next(new AppError("Invalid email or password", 401));
+    }
+
+    if (!user.isVerified) {
+      return next(
+        new AppError("Please verify your email address before signing in.", 403, {
+          code: "EMAIL_NOT_VERIFIED",
+        }),
+      );
     }
 
     const roles = await getUserRoles(user._id);
