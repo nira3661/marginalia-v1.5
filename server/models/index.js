@@ -5,6 +5,7 @@ export {
   PIECE_THEMES,
   PIECE_VISIBILITIES,
   STORAGE_BUCKETS,
+  normalizeTags,
   normalizeTheme,
 } from "./constants.js";
 export { Piece } from "./Piece.js";

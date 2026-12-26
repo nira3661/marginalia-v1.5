@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileAudio, Globe, Link2, Lock, Music2, Trash2, Upload, Wand2, X, EyeOff, Sparkles } from "lucide-react";
@@ -22,7 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { apiFetch, apiUpload } from "@/lib/api";
 import { MAX_AUDIO_BYTES, isValidAudioUrl, resolveMusicSrc } from "@/lib/music";
-import { COLLECTIONS, VISIBILITY, type Collection, type Piece, type Visibility } from "@/lib/pieces";
+import { COLLECTIONS, VISIBILITY, normalizeTags, type Collection, type Piece, type PiecePayload, type Visibility } from "@/lib/pieces";
 import { READER_THEMES, DEFAULT_READER_THEME, parseReaderTheme, type ReaderTheme } from "@/lib/reader-themes";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +34,7 @@ type FormState = {
   originalAuthor: string;
   source: string;
   body: string;
+  tags: string[];
   theme: string;
   musicMode: MusicMode;
   musicUrl: string;
@@ -52,6 +53,7 @@ function initialState(existing: Piece | undefined, note: string, collection: Col
     originalAuthor: existing?.original_author ?? "",
     source: existing?.source ?? "",
     body: existing?.body ?? "",
+    tags: normalizeTags(existing?.tags ?? []),
     theme: parseReaderTheme(existing?.theme) ?? (existing ? "" : DEFAULT_READER_THEME),
     musicMode: existing?.music_storage_path ? "upload" : existing?.music_url ? "link" : "none",
     musicUrl: existing?.music_url ?? "",
@@ -76,6 +78,7 @@ export function PieceForm({
   const queryClient = useQueryClient();
   const start = useMemo(() => initialState(existing, existingNote, initialCollection), [existing, existingNote, initialCollection]);
   const [form, setForm] = useState<FormState>(start);
+  const [tagInput, setTagInput] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
@@ -84,7 +87,7 @@ export function PieceForm({
   const fileInput = useRef<HTMLInputElement>(null);
   const savedRef = useRef(false);
 
-  const dirty = file !== null || JSON.stringify(form) !== JSON.stringify(start);
+  const dirty = file !== null || tagInput.trim().length > 0 || JSON.stringify(form) !== JSON.stringify(start);
 
   useEffect(() => {
     function warn(e: BeforeUnloadEvent) {
@@ -97,6 +100,27 @@ export function PieceForm({
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((f) => ({ ...f, [key]: value }));
     setErrors((e) => ({ ...e, [key]: undefined }));
+  }
+
+  function addTagsFromInput(raw: string) {
+    const incoming = raw.split(",");
+    const next = normalizeTags([...form.tags, ...incoming]);
+    set("tags", next);
+    setTagInput("");
+  }
+
+  function removeTag(tag: string) {
+    set("tags", form.tags.filter((t) => t !== tag));
+  }
+
+  function onTagKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      if (tagInput.trim()) addTagsFromInput(tagInput);
+    } else if (e.key === "Backspace" && !tagInput && form.tags.length > 0) {
+      const last = form.tags[form.tags.length - 1];
+      if (last !== undefined) removeTag(last);
+    }
   }
 
   // Preview of whatever music is currently chosen.
@@ -140,7 +164,9 @@ export function PieceForm({
     if (!form.body.trim()) e.body = "The writing itself can't be empty.";
     if (form.body.length > 60000) e.body = "That's a little long (max 60,000 characters).";
     if (form.title.length > 300) e.title = "Keep the title under 300 characters.";
-    if (form.collection === "loved" && !form.originalAuthor.trim()) e.originalAuthor = "Who wrote it?";
+    if (form.collection === "loved" && !form.originalAuthor.trim()) {
+      e.originalAuthor = "Original author is required for writings you love.";
+    }
     if (form.musicMode === "link" && !isValidAudioUrl(form.musicUrl)) e.musicUrl = "Paste a full link starting with https://";
     if (form.musicMode === "upload" && !file && !existing?.music_storage_path) e.musicFile = "Choose an audio file, or pick another music option.";
     return e;
@@ -194,12 +220,19 @@ export function PieceForm({
         musicUrl = form.musicUrl.trim();
       }
 
-      const payload = {
+      const finalTags = normalizeTags([...form.tags, ...tagInput.split(",")]);
+      if (tagInput.trim()) {
+        set("tags", finalTags);
+        setTagInput("");
+      }
+
+      const payload: PiecePayload = {
         collection: form.collection,
         title: form.title.trim(),
         original_author: form.collection === "loved" ? form.originalAuthor.trim() || null : null,
         source: form.collection === "loved" ? form.source.trim() || null : null,
         body: form.body,
+        tags: finalTags,
         theme: form.theme,
         music_storage_path: storagePath,
         music_url: musicUrl,
@@ -238,7 +271,17 @@ export function PieceForm({
       savedRef.current = true;
       await queryClient.invalidateQueries();
       toast.success(existing ? "Changes saved" : "Piece added to the archive");
-      navigate({ to: "/p/$pieceId", params: { pieceId: id }, search: { order: undefined } });
+      navigate({
+        to: "/p/$pieceId",
+        params: { pieceId: id },
+        search: {
+          order: undefined,
+          writer: undefined,
+          originalAuthor: undefined,
+          tags: undefined,
+          from: undefined,
+        },
+      });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't save");
     } finally {
@@ -297,14 +340,66 @@ export function PieceForm({
 
         {form.collection === "loved" ? (
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Written by" error={errors.originalAuthor} htmlFor="author">
-              <Input id="author" value={form.originalAuthor} onChange={(e) => set("originalAuthor", e.target.value)} placeholder="e.g. Mary Oliver" />
+            <Field label="Original Author (required)" error={errors.originalAuthor} htmlFor="author">
+              <Input
+                id="author"
+                required
+                aria-required="true"
+                aria-invalid={!!errors.originalAuthor}
+                value={form.originalAuthor}
+                onChange={(e) => set("originalAuthor", e.target.value)}
+                placeholder="e.g. Mary Oliver"
+              />
             </Field>
             <Field label="Source" htmlFor="source" hint="Book, site, or link — optional.">
               <Input id="source" value={form.source} onChange={(e) => set("source", e.target.value)} placeholder="e.g. Devotions, 2017" />
             </Field>
           </div>
         ) : null}
+
+        <Field
+          label="Tags / Genre"
+          htmlFor="tags"
+          hint="Press Enter or comma to add tags — saved lowercase and trimmed (optional)."
+        >
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-input bg-transparent px-3 py-2 focus-within:ring-1 focus-within:ring-ring">
+            {form.tags.map((tag) => (
+              <span
+                key={tag}
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-2.5 py-0.5 text-xs text-secondary-foreground"
+              >
+                {tag}
+                <button
+                  type="button"
+                  onClick={() => removeTag(tag)}
+                  aria-label={`Remove tag ${tag}`}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            ))}
+            <input
+              id="tags"
+              type="text"
+              value={tagInput}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val.includes(",")) {
+                  addTagsFromInput(val);
+                } else {
+                  setTagInput(val);
+                }
+              }}
+              onKeyDown={onTagKeyDown}
+              onBlur={() => {
+                if (tagInput.trim()) addTagsFromInput(tagInput);
+              }}
+              placeholder={form.tags.length === 0 ? "e.g. poetry, rain, reflection" : "add another tag…"}
+              className="min-w-[140px] flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            />
+          </div>
+        </Field>
 
         <Field label="The writing" error={errors.body} htmlFor="body" hint={`${words} word${words === 1 ? "" : "s"} · line breaks are kept exactly as you type them`}>
           <Textarea

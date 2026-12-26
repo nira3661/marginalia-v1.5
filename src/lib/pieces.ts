@@ -24,11 +24,54 @@ export type Piece = {
   origin_date: string | null;
   origin_location: string | null;
   analysis: string;
+  tags: string[];
   theme: string;
   visibility: Visibility;
   position: number;
   created_at: string;
   updated_at: string;
+};
+
+export type DiscoverOrder = "in_order" | "random";
+
+export type PublicAuthor = {
+  id: string;
+  displayName: string;
+};
+
+export type DiscoveredPiece = Piece & {
+  author: PublicAuthor;
+};
+
+export type DiscoverPiecesParams = {
+  collection?: Collection | undefined;
+  writer?: string | undefined;
+  originalAuthor?: string | undefined;
+  tags?: string[] | undefined;
+  order?: DiscoverOrder | undefined;
+  limit?: number | undefined;
+};
+
+export type FilterOptions = {
+  collection: Collection;
+  tags: string[];
+  writers: PublicAuthor[];
+  originalAuthors: string[];
+};
+
+export type PiecePayload = {
+  collection: Collection;
+  title: string;
+  original_author: string | null;
+  source: string | null;
+  body: string;
+  tags: string[];
+  theme: string;
+  music_storage_path: string | null;
+  music_url: string | null;
+  music_title: string | null;
+  analysis: string;
+  visibility: Visibility;
 };
 
 export type PieceNote = {
@@ -62,6 +105,17 @@ export const COLLECTIONS: Record<Collection, { label: string; short: string; blu
   },
 };
 
+export const PUBLIC_COLLECTIONS: Record<Collection, { label: string; blurb: string }> = {
+  own: {
+    label: "Our Writing",
+    blurb: "original pieces shared by writers in the room",
+  },
+  loved: {
+    label: "Writings We Love",
+    blurb: "other people's words our community keeps coming back to",
+  },
+};
+
 export const VISIBILITY: Record<Visibility, { label: string; hint: string }> = {
   public: { label: "Public", hint: "Shown in the archive for everyone." },
   unlisted: {
@@ -75,6 +129,18 @@ export function parseCollection(value: string): Collection | null {
   return value === "own" || value === "loved" ? value : null;
 }
 
+export function normalizeTags(values: string[]): string[] {
+  const seen = new Set<string>();
+  const normalized: string[] = [];
+  for (const raw of values) {
+    const tag = raw.trim().toLowerCase();
+    if (!tag || seen.has(tag)) continue;
+    seen.add(tag);
+    normalized.push(tag);
+  }
+  return normalized;
+}
+
 /** Ordered ids that belong in the reading sequence for a collection. */
 export async function fetchSequence(
   collection: Collection,
@@ -84,6 +150,44 @@ export async function fetchSequence(
     `/pieces/sequence?collection=${encodeURIComponent(collection)}`,
   );
   return res.ids ?? [];
+}
+
+/** Public community discovery pieces. Always scoped to visibility: "public" by the server. */
+export async function fetchDiscoverPieces(
+  params: DiscoverPiecesParams = {},
+): Promise<DiscoveredPiece[]> {
+  const qs = new URLSearchParams();
+  if (params.collection) qs.set("collection", params.collection);
+  if (params.writer?.trim()) qs.set("writer", params.writer.trim());
+  if (params.originalAuthor?.trim()) qs.set("originalAuthor", params.originalAuthor.trim());
+  const normalizedTags = params.tags ? normalizeTags(params.tags) : [];
+  if (normalizedTags.length > 0) qs.set("tags", normalizedTags.join(","));
+  if (params.order) qs.set("order", params.order);
+  if (typeof params.limit === "number") qs.set("limit", String(params.limit));
+
+  const queryString = qs.toString();
+  const path = queryString ? `/pieces/discover?${queryString}` : "/pieces/discover";
+  const res = await apiFetch<{
+    status: string;
+    collection: Collection;
+    order: DiscoverOrder;
+    count: number;
+    pieces: DiscoveredPiece[];
+  }>(path);
+  return res.pieces ?? [];
+}
+
+/** Public filter facets (tags, writers, originalAuthors) for a collection. */
+export async function fetchFilterOptions(collection: Collection): Promise<FilterOptions> {
+  const res = await apiFetch<{ status: string } & FilterOptions>(
+    `/pieces/filters?collection=${encodeURIComponent(collection)}`,
+  );
+  return {
+    collection: res.collection ?? collection,
+    tags: res.tags ?? [],
+    writers: res.writers ?? [],
+    originalAuthors: res.originalAuthors ?? [],
+  };
 }
 
 export function excerpt(text: string, length = 160): string {

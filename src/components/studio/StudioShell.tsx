@@ -20,7 +20,7 @@ export function StudioShell({ children, title }: { children: ReactNode; title: s
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-background/85 px-4 py-3 backdrop-blur sm:px-8">
         <div className="flex items-center gap-4">
           <Link to="/" aria-label="Home"><Wordmark className="text-2xl" /></Link>
-          <Link to="/studio" className="text-xs text-muted-foreground hover:text-foreground">studio</Link>
+          <Link to="/studio" className="text-xs text-muted-foreground hover:text-foreground">My Studio</Link>
         </div>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <span className="hidden sm:inline">{user?.email}</span>

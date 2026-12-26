@@ -9,8 +9,12 @@ import {
   createPiece,
   createPieceValidation,
   deletePiece,
+  discoverPieces,
+  discoverValidation,
+  filtersValidation,
   getMyPieces,
   getPieceById,
+  getPieceFilters,
   getSequence,
   mineValidation,
   pieceIdValidation,
@@ -33,6 +37,8 @@ const router = Router();
 
 // Static routes MUST be registered before /:pieceId
 router.get("/sequence", optionalAuth, sequenceValidation, validate, getSequence);
+router.get("/discover", discoverValidation, validate, discoverPieces);
+router.get("/filters", filtersValidation, validate, getPieceFilters);
 router.get("/mine", authenticate, mineValidation, validate, getMyPieces);
 router.patch(
   "/reorder",

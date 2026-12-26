@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, ListOrdered, MessageCircle, NotebookPen, ScrollText, Shuffle, PenLine } from "lucide-react";
 
 import { Wordmark } from "@/components/Wordmark";
@@ -14,7 +14,15 @@ import { Button } from "@/components/ui/button";
 import { RETURN_KEY, useAuth } from "@/hooks/use-auth";
 import { useTheme, resolveInitialReadingTheme } from "@/hooks/use-theme";
 import { ApiError, apiFetch } from "@/lib/api";
-import { COLLECTIONS, excerpt, fetchSequence, type Collection, type Piece } from "@/lib/pieces";
+import {
+  PUBLIC_COLLECTIONS,
+  excerpt,
+  fetchDiscoverPieces,
+  fetchSequence,
+  normalizeTags,
+  type Collection,
+  type Piece,
+} from "@/lib/pieces";
 import { getPublicPiece } from "@/lib/pieces.functions";
 import { DEFAULT_READER_THEME, parseReaderTheme, type ReaderTheme } from "@/lib/reader-themes";
 import { parseOrder, pickNext, type ReadingOrder } from "@/lib/sequence";
@@ -25,8 +33,20 @@ const publicPieceQuery = (id: string) =>
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function cleanSearchParam(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed || undefined;
+}
+
 export const Route = createFileRoute("/p/$pieceId")({
-  validateSearch: (search: Record<string, unknown>) => ({ order: parseOrder(search["order"]) }),
+  validateSearch: (search: Record<string, unknown>) => ({
+    order: parseOrder(search["order"]),
+    writer: cleanSearchParam(search["writer"]),
+    originalAuthor: cleanSearchParam(search["originalAuthor"]),
+    tags: cleanSearchParam(search["tags"]),
+    from: search["from"] === "discover" ? ("discover" as const) : undefined,
+  }),
   loader: async ({ context, params }) => {
     if (!UUID.test(params.pieceId)) return null;
     return context.queryClient.ensureQueryData(publicPieceQuery(params.pieceId));
@@ -105,8 +125,8 @@ function Loading() {
 type Panel = "notes" | "chat" | "analysis" | null;
 
 function Reader({ piece }: { piece: Piece }) {
-  const { order: rawOrder } = Route.useSearch();
-  const order: ReadingOrder = rawOrder ?? "linear";
+  const search = Route.useSearch();
+  const order: ReadingOrder = search.order ?? "linear";
   const navigate = useNavigate();
   const router = useRouter();
   const { user, loading, isWriter } = useAuth();
@@ -138,13 +158,62 @@ function Reader({ piece }: { piece: Piece }) {
     setGlobalTheme(selected);
   }
 
+  const discoveryTags = useMemo(
+    () => (search.tags ? normalizeTags(search.tags.split(",")) : []),
+    [search.tags],
+  );
+  const useDiscoveryQueue = Boolean(
+    search.from === "discover" || search.writer || search.originalAuthor || discoveryTags.length > 0,
+  );
+
+  const discoveryQueue = useQuery({
+    queryKey: [
+      "discover-queue",
+      piece.collection,
+      search.writer ?? "",
+      piece.collection === "loved" ? (search.originalAuthor ?? "") : "",
+      discoveryTags.join(","),
+      order,
+    ],
+    queryFn: () =>
+      fetchDiscoverPieces({
+        collection: piece.collection,
+        writer: search.writer,
+        originalAuthor: piece.collection === "loved" ? search.originalAuthor : undefined,
+        tags: discoveryTags,
+        order: order === "random" ? "random" : "in_order",
+      }),
+    enabled: useDiscoveryQueue,
+    staleTime: Infinity,
+  });
+
   const sequence = useQuery({
     queryKey: ["sequence", piece.collection, user?.id ?? null],
     queryFn: () => fetchSequence(piece.collection, user?.id ?? null),
-    enabled: !loading,
+    enabled: !loading && !useDiscoveryQueue,
   });
-  const ids = sequence.data ?? [];
+
+  const discoveredCurrent = useMemo(
+    () => (discoveryQueue.data ?? []).find((p) => p.id === piece.id) ?? null,
+    [discoveryQueue.data, piece.id],
+  );
+
+  const ids = useMemo(
+    () => (useDiscoveryQueue ? (discoveryQueue.data ?? []).map((p) => p.id) : (sequence.data ?? [])),
+    [useDiscoveryQueue, discoveryQueue.data, sequence.data],
+  );
   const index = ids.indexOf(piece.id);
+
+  const sharedQueueSearch = useMemo(
+    () => ({
+      order,
+      writer: search.writer,
+      originalAuthor: piece.collection === "loved" ? search.originalAuthor : undefined,
+      tags: search.tags,
+      from: useDiscoveryQueue ? ("discover" as const) : undefined,
+    }),
+    [order, search.writer, search.originalAuthor, search.tags, piece.collection, useDiscoveryQueue],
+  );
 
   const go = useCallback(
     (direction: 1 | -1) => {
@@ -153,9 +222,11 @@ function Reader({ piece }: { piece: Piece }) {
         return;
       }
       const next = pickNext(ids, piece.id, order, direction);
-      if (next && next !== piece.id) navigate({ to: "/p/$pieceId", params: { pieceId: next }, search: { order } });
+      if (next && next !== piece.id) {
+        navigate({ to: "/p/$pieceId", params: { pieceId: next }, search: sharedQueueSearch });
+      }
     },
-    [ids, piece.id, order, navigate, router],
+    [ids, piece.id, order, navigate, router, sharedQueueSearch],
   );
 
   useEffect(() => {
@@ -186,13 +257,13 @@ function Reader({ piece }: { piece: Piece }) {
               key={c}
               to="/read/$collection"
               params={{ collection: c }}
-              search={{ order }}
+              search={{ order, writer: undefined, originalAuthor: undefined, tags: undefined }}
               className={cn(
                 "rounded-full px-3 py-1.5 transition-colors",
                 piece.collection === c ? "bg-paper text-ink" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {COLLECTIONS[c].label}
+              {PUBLIC_COLLECTIONS[c].label}
             </Link>
           ))}
         </nav>
@@ -202,7 +273,7 @@ function Reader({ piece }: { piece: Piece }) {
           <Link
             to="/p/$pieceId"
             params={{ pieceId: piece.id }}
-            search={{ order: order === "linear" ? "random" : "linear" }}
+            search={{ ...sharedQueueSearch, order: order === "linear" ? "random" : "linear" }}
             replace
             className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
             title="Change how the next piece is picked"
@@ -225,24 +296,42 @@ function Reader({ piece }: { piece: Piece }) {
       {/* the piece */}
       <main className="relative z-10 mx-auto max-w-2xl px-6 pb-48 pt-32 sm:px-8">
         <p className="animate-rise text-[11px] tracking-[0.25em] text-muted-foreground">
-          {COLLECTIONS[piece.collection].label}
+          {PUBLIC_COLLECTIONS[piece.collection].label}
           {index >= 0 && ids.length > 0 ? ` · ${index + 1} / ${ids.length}` : ""}
           {piece.visibility !== "public" ? ` · ${piece.visibility}` : ""}
         </p>
         <h1 className="animate-rise mt-4 font-serif text-4xl font-light italic leading-tight text-paper [animation-delay:80ms] sm:text-5xl">
           {piece.title || "untitled"}
         </h1>
-        {piece.collection === "loved" && (piece.original_author || piece.source) ? (
-          <p className="animate-rise mt-3 text-sm text-primary [animation-delay:140ms]">
-            — {[piece.original_author, piece.source].filter(Boolean).join(", ")}
+        {piece.collection === "loved" && (piece.original_author || piece.source || discoveredCurrent?.author) ? (
+          <div className="animate-rise mt-3 space-y-0.5 [animation-delay:140ms]">
+            {piece.original_author || piece.source ? (
+              <p className="text-sm text-primary">
+                by {[piece.original_author, piece.source].filter(Boolean).join(", ")}
+              </p>
+            ) : null}
+            {discoveredCurrent?.author ? (
+              <p className="text-xs text-muted-foreground">
+                Curated by {discoveredCurrent.author.displayName}
+              </p>
+            ) : null}
+          </div>
+        ) : discoveredCurrent?.author ? (
+          <p className="animate-rise mt-3 text-xs text-muted-foreground [animation-delay:140ms]">
+            by {discoveredCurrent.author.displayName}
           </p>
         ) : null}
         <div className="animate-rise mt-10 whitespace-pre-wrap font-serif text-xl leading-[1.75] text-paper/90 [animation-delay:220ms] sm:text-[1.35rem]">
           {piece.body}
         </div>
         <div className="mt-16 flex items-center justify-between border-t border-border pt-6 text-xs text-muted-foreground">
-          <Link to="/read/$collection" params={{ collection: otherCollection }} search={{ order }} className="hover:text-foreground">
-            switch to {COLLECTIONS[otherCollection].label} →
+          <Link
+            to="/read/$collection"
+            params={{ collection: otherCollection }}
+            search={{ order, writer: undefined, originalAuthor: undefined, tags: undefined }}
+            className="hover:text-foreground"
+          >
+            switch to {PUBLIC_COLLECTIONS[otherCollection].label} →
           </Link>
         </div>
       </main>

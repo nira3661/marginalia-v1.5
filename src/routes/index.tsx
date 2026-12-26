@@ -6,7 +6,7 @@ import { Wordmark } from "@/components/Wordmark";
 import { ThemeToggle } from "@/components/reader/ThemeToggle";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
-import { COLLECTIONS, type Collection } from "@/lib/pieces";
+import { PUBLIC_COLLECTIONS, type Collection } from "@/lib/pieces";
 import type { ReadingOrder } from "@/lib/sequence";
 import { cn } from "@/lib/utils";
 
@@ -16,12 +16,12 @@ export const Route = createFileRoute("/")({
       { title: "Marginalia — writing, and writing worth keeping" },
       {
         name: "description",
-        content: "Step into a personal archive: my own writing and the writing of others I love, each with its own music.",
+        content: "Step into a shared archive: Our Writing and Writings We Love, each piece with its own music.",
       },
       { property: "og:title", content: "Marginalia — writing, and writing worth keeping" },
       {
         property: "og:description",
-        content: "Step into a personal archive: my own writing and the writing of others I love, each with its own music.",
+        content: "Step into a shared archive: Our Writing and Writings We Love, each piece with its own music.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -66,20 +66,20 @@ function Landing() {
         </p>
 
         <div className="animate-rise mt-12 grid w-full max-w-2xl gap-4 sm:grid-cols-2 [animation-delay:420ms]">
-          {(Object.keys(COLLECTIONS) as Collection[]).map((c) => (
+          {(Object.keys(PUBLIC_COLLECTIONS) as Collection[]).map((c) => (
             <Link
               key={c}
               to="/read/$collection"
               params={{ collection: c }}
-              search={{ order }}
+              search={{ order, writer: undefined, originalAuthor: undefined, tags: undefined }}
               className={cn(
                 "group relative rounded-full border border-paper/40 px-6 py-4 text-left transition-all",
                 "hover:border-primary hover:bg-primary hover:text-primary-foreground",
               )}
             >
-              <span className="block font-serif text-2xl italic">{COLLECTIONS[c].label}</span>
+              <span className="block font-serif text-2xl italic">{PUBLIC_COLLECTIONS[c].label}</span>
               <span className="block text-[11px] text-muted-foreground group-hover:text-primary-foreground/80">
-                {COLLECTIONS[c].blurb}
+                {PUBLIC_COLLECTIONS[c].blurb}
               </span>
               <ArrowRight className="absolute right-6 top-1/2 h-5 w-5 -translate-y-1/2 transition-transform group-hover:translate-x-1" />
             </Link>
@@ -107,10 +107,10 @@ function Landing() {
       </main>
 
       <footer className="relative z-10 flex items-center justify-between px-6 py-5 text-[11px] text-muted-foreground">
-        <span>© nira — a personal archive</span>
+        <span>© Marginalia — a shared archive</span>
         {user && isWriter ? (
           <Link to="/studio" className="hover:text-primary">
-            studio →
+            My Studio →
           </Link>
         ) : user ? (
           <span>signed in — your notes are kept</span>

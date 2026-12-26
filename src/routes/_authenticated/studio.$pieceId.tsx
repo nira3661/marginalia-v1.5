@@ -50,7 +50,7 @@ function EditPiece() {
         <p className="text-sm text-muted-foreground">loading…</p>
       ) : !data.data?.piece ? (
         <p className="text-sm text-muted-foreground">
-          This piece doesn't exist or isn't yours. <Link to="/studio" className="text-primary">Back to studio</Link>
+          This piece doesn't exist or isn't yours. <Link to="/studio" className="text-primary">Back to My Studio</Link>
         </p>
       ) : (
         <PieceForm key={data.data.piece.id} existing={data.data.piece} existingNote={data.data.note} />

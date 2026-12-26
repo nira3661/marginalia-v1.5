@@ -5,6 +5,7 @@ import {
   PIECE_COLLECTIONS,
   PIECE_THEMES,
   PIECE_VISIBILITIES,
+  normalizeTags,
   normalizeTheme,
 } from "./constants.js";
 import { PieceMarginalia } from "./PieceMarginalia.js";
@@ -21,7 +22,30 @@ const pieceSchema = new mongoose.Schema(
       required: true,
     },
     title: { type: String, default: "", maxlength: 300 },
-    original_author: { type: String, default: null, maxlength: 300 },
+    original_author: {
+      type: String,
+      default: null,
+      trim: true,
+      maxlength: 300,
+      required: [
+        function () {
+          return this.collection === "loved";
+        },
+        "original_author is required for 'loved' collection pieces",
+      ],
+      validate: {
+        validator(value) {
+          if (this.collection !== "loved") return true;
+          return typeof value === "string" && value.trim().length > 0;
+        },
+        message: "original_author must be a non-empty string for 'loved' collection pieces",
+      },
+    },
+    tags: {
+      type: [String],
+      default: [],
+      set: normalizeTags,
+    },
     source: { type: String, default: null },
     body: { type: String, default: "", maxlength: 60000 },
     music_url: { type: String, default: null },
@@ -86,10 +110,20 @@ const pieceSchema = new mongoose.Schema(
 pieceSchema.index({ collection: 1, position: 1 });
 pieceSchema.index({ author_id: 1 });
 
+// Compound indexes for public community discovery filtering and ordering
+pieceSchema.index({ visibility: 1, collection: 1, created_at: -1 });
+pieceSchema.index({ visibility: 1, collection: 1, tags: 1 });
+pieceSchema.index({ visibility: 1, collection: 1, original_author: 1 });
+
 // Sparse indexes for storage-object access lookups
 pieceSchema.index({ music_storage_path: 1 }, { sparse: true });
 pieceSchema.index({ recitation_storage_path: 1 }, { sparse: true });
 pieceSchema.index({ cover_image_storage_path: 1 }, { sparse: true });
+
+pieceSchema.pre("save", function normalizePieceFields(next) {
+  this.tags = normalizeTags(this.tags);
+  next();
+});
 
 // Mirrors SQL ON DELETE CASCADE + cleans up all local uploaded media files.
 async function cascadeDeletePiece(doc) {

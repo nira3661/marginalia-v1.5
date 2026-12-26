@@ -15,10 +15,10 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/studio/")({
   head: () => ({
     meta: [
-      { title: "Studio — Marginalia" },
-      { name: "description", content: "Manage the pieces in your Marginalia archive." },
-      { property: "og:title", content: "Studio — Marginalia" },
-      { property: "og:description", content: "Manage the pieces in your Marginalia archive." },
+      { title: "My Studio — Marginalia" },
+      { name: "description", content: "Your private desk for drafts and pieces in your Marginalia studio." },
+      { property: "og:title", content: "My Studio — Marginalia" },
+      { property: "og:description", content: "Your private desk for drafts and pieces in your Marginalia studio." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -60,7 +60,7 @@ function Studio() {
   }
 
   return (
-    <StudioShell title="studio">
+    <StudioShell title="My Studio">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="inline-flex rounded-full border border-border p-1 text-xs">
           {(["own", "loved"] as const).map((c) => (
@@ -128,7 +128,19 @@ function Row({ piece, first, last, onMove }: { piece: Piece; first: boolean; las
       <Badge variant={piece.visibility === "public" ? "secondary" : "outline"} className="font-normal">
         {VISIBILITY[piece.visibility].label}
       </Badge>
-      <Link to="/p/$pieceId" params={{ pieceId: piece.id }} search={{ order: undefined }} aria-label="View" className="text-muted-foreground hover:text-foreground">
+      <Link
+        to="/p/$pieceId"
+        params={{ pieceId: piece.id }}
+        search={{
+          order: undefined,
+          writer: undefined,
+          originalAuthor: undefined,
+          tags: undefined,
+          from: undefined,
+        }}
+        aria-label="View"
+        className="text-muted-foreground hover:text-foreground"
+      >
         <Eye className="h-4 w-4" />
       </Link>
     </li>
