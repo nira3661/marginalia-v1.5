@@ -70,15 +70,17 @@ function Landing() {
               params={{ collection: c }}
               search={{ order: "linear", writer: undefined, originalAuthor: undefined, tags: undefined }}
               className={cn(
-                "group relative rounded-full border border-paper/40 px-6 py-3.5 text-left transition-all",
+                "group flex items-center justify-between gap-4 rounded-full border border-paper/40 px-6 py-3.5 text-left transition-all",
                 "hover:border-primary hover:bg-primary hover:text-primary-foreground",
               )}
             >
-              <span className="block font-serif text-2xl italic">{PUBLIC_COLLECTIONS[c].label}</span>
-              <span className="block text-[11px] text-muted-foreground group-hover:text-primary-foreground/80">
-                {PUBLIC_COLLECTIONS[c].blurb}
-              </span>
-              <ArrowRight className="absolute right-6 top-1/2 h-5 w-5 -translate-y-1/2 transition-transform group-hover:translate-x-1" />
+              <div className="min-w-0 flex-1">
+                <span className="block font-serif text-2xl italic">{PUBLIC_COLLECTIONS[c].label}</span>
+                <span className="block text-[11px] text-muted-foreground group-hover:text-primary-foreground/80">
+                  {PUBLIC_COLLECTIONS[c].blurb}
+                </span>
+              </div>
+              <ArrowRight className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" />
             </Link>
           ))}
         </div>
