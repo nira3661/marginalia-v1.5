@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
-import { removeUploadedFile } from "../utils/files.js";
+import { cleanupUnreferencedMedia } from "../utils/storageQuota.js";
 import {
   PIECE_COLLECTIONS,
   PIECE_THEMES,
@@ -125,16 +125,16 @@ pieceSchema.pre("save", function normalizePieceFields(next) {
   next();
 });
 
-// Mirrors SQL ON DELETE CASCADE + cleans up all local uploaded media files.
+// Mirrors SQL ON DELETE CASCADE + cleans up unreferenced uploaded media files (local or S3).
 async function cascadeDeletePiece(doc) {
   if (!doc?._id) return;
 
   await Promise.all([
     PieceNote.deleteMany({ piece_id: doc._id }),
     PieceMarginalia.deleteMany({ piece_id: doc._id }),
-    removeUploadedFile("music", doc.music_storage_path),
-    removeUploadedFile("recitations", doc.recitation_storage_path),
-    removeUploadedFile("cover-art", doc.cover_image_storage_path),
+    cleanupUnreferencedMedia("music", doc.music_storage_path, { PieceModel: Piece }),
+    cleanupUnreferencedMedia("recitations", doc.recitation_storage_path, { PieceModel: Piece }),
+    cleanupUnreferencedMedia("cover-art", doc.cover_image_storage_path, { PieceModel: Piece }),
   ]);
 }
 

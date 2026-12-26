@@ -1,7 +1,8 @@
 import { resolveUploadUrl } from "./api";
 import type { StorageBucket } from "./pieces";
 
-export const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
+export const MAX_AUDIO_MB = 15;
+export const MAX_AUDIO_BYTES = MAX_AUDIO_MB * 1024 * 1024;
 export const MAX_COVER_BYTES = 10 * 1024 * 1024;
 
 export function isValidAudioUrl(value: string): boolean {
@@ -18,13 +19,17 @@ async function resolveStoredUrl(
   path: string | null,
   externalUrl: string | null,
 ): Promise<string | null> {
+  // Prefer full http(s) URLs (direct B2/R2 CDN links or pasted audio links) over local /uploads paths.
+  if (externalUrl?.trim() && isValidAudioUrl(externalUrl)) {
+    return externalUrl.trim();
+  }
   if (path) {
     return resolveUploadUrl(bucket, path);
   }
-  return externalUrl?.trim() || null;
+  return null;
 }
 
-/** Resolves uploaded music paths to Express static /uploads/music/ URLs; external links pass through. */
+/** Resolves uploaded music paths (or S3/CDN/external URLs) to a playable audio URL. */
 export function resolveMusicSrc(piece: {
   music_storage_path: string | null;
   music_url: string | null;

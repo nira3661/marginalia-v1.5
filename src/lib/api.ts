@@ -140,12 +140,81 @@ export type UploadResponse = {
   original_name: string;
   mime_type: string;
   size: number;
+  provider?: "local" | "s3";
+  deduplicated?: boolean;
 };
 
+type PresignResponse =
+  | ({ mode: "deduplicated" } & UploadResponse)
+  | { mode: "local"; status: string; bucket: StorageBucket }
+  | {
+      mode: "presigned";
+      status: string;
+      bucket: StorageBucket;
+      storage_path: string;
+      upload_url: string;
+      url: string;
+      headers: Record<string, string>;
+      expires_in: number;
+    };
+
+async function computeFileSha256(file: File): Promise<string | null> {
+  if (typeof globalThis.crypto?.subtle?.digest !== "function") return null;
+  const buffer = await file.arrayBuffer();
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", buffer);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 /**
- * Uploads a file to Express multer storage (`server/uploads/<bucket>/<userId>/<uuid>.<ext>`).
+ * Uploads a file via SHA-256 deduplication + quota check:
+ * - Reuses existing identical files without re-uploading bytes.
+ * - Uses direct presigned PUT when Backblaze B2 / Cloudflare R2 is configured.
+ * - Falls back seamlessly to Express multer disk storage in local mode.
  */
 export async function apiUpload(bucket: StorageBucket, file: File): Promise<UploadResponse> {
+  const mimeType = file.type || "application/octet-stream";
+  const sha256 = await computeFileSha256(file).catch(() => null);
+
+  if (sha256) {
+    const presign = await apiFetch<PresignResponse>(`/uploads/${bucket}/presign`, {
+      method: "POST",
+      body: {
+        sha256,
+        size: file.size,
+        mime_type: mimeType,
+        original_name: file.name,
+      },
+    });
+
+    if (presign.mode === "deduplicated") {
+      return presign;
+    }
+
+    if (presign.mode === "presigned") {
+      const putRes = await fetch(presign.upload_url, {
+        method: "PUT",
+        headers: presign.headers,
+        body: file,
+      });
+      if (!putRes.ok) {
+        throw new ApiError("Direct upload to object storage failed. Please try again.", putRes.status);
+      }
+
+      return apiFetch<UploadResponse>(`/uploads/${bucket}/complete`, {
+        method: "POST",
+        body: {
+          storage_path: presign.storage_path,
+          sha256,
+          size: file.size,
+          mime_type: mimeType,
+          original_name: file.name,
+        },
+      });
+    }
+  }
+
   const formData = new FormData();
   formData.append("file", file);
   return apiFetch<UploadResponse>(`/uploads/${bucket}`, {

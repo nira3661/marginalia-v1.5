@@ -80,8 +80,8 @@ export function HeaderAccountMenu({ className, showStudioLink = true }: HeaderAc
           className="w-56 rounded-2xl border border-border bg-card/95 p-1.5 shadow-panel backdrop-blur-md"
         >
           <DropdownMenuLabel className="px-2.5 py-2 font-normal">
-            <p className="truncate font-serif text-sm italic text-paper">{heading}</p>
-            <p className="truncate text-[11px] text-muted-foreground">{subheading}</p>
+            <p className="select-text truncate font-serif text-sm italic text-paper">{heading}</p>
+            <p className="select-text truncate text-[11px] text-muted-foreground">{subheading}</p>
           </DropdownMenuLabel>
           <DropdownMenuSeparator className="my-1 bg-border/70" />
           <DropdownMenuItem asChild className="rounded-xl px-2.5 py-2 text-xs">

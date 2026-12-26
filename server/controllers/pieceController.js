@@ -1,5 +1,6 @@
 import { body, param, query } from "express-validator";
 import {
+  MediaObject,
   PIECE_COLLECTIONS,
   PIECE_THEMES,
   PIECE_VISIBILITIES,
@@ -9,8 +10,8 @@ import {
   normalizeTheme,
 } from "../models/index.js";
 import { AppError } from "../utils/AppError.js";
-import { removeUploadedFile } from "../utils/files.js";
 import { logger } from "../utils/logger.js";
+import { cleanupUnreferencedMedia } from "../utils/storageQuota.js";
 import {
   canReadPiece,
   isOwnedStoragePath,
@@ -128,11 +129,27 @@ export const mineValidation = [
     .withMessage("collection must be 'own' or 'loved'"),
 ];
 
-const optionalTagsValidation = [
+const requiredCreateTagsValidation = [
+  body("tags")
+    .isArray()
+    .withMessage("Add at least one tag for this piece")
+    .custom((val) => normalizeTags(val).length > 0)
+    .withMessage("Add at least one tag for this piece"),
+  body("tags.*")
+    .if(body("tags").isArray())
+    .isString()
+    .withMessage("Each tag must be a string")
+    .trim()
+    .toLowerCase(),
+];
+
+const requiredUpdateTagsValidation = [
   body("tags")
     .optional()
     .isArray()
-    .withMessage("tags must be an array of strings"),
+    .withMessage("tags must be an array of strings")
+    .custom((val) => normalizeTags(val).length > 0)
+    .withMessage("Add at least one tag for this piece"),
   body("tags.*")
     .if(body("tags").isArray())
     .isString()
@@ -183,7 +200,7 @@ export const createPieceValidation = [
     .withMessage("The writing itself can't be empty")
     .isLength({ max: 60000 })
     .withMessage("Body must be at most 60,000 characters"),
-  ...optionalTagsValidation,
+  ...requiredCreateTagsValidation,
   optionalHttpUrl("music_url"),
   optionalStoragePath("music_storage_path"),
   body("music_title")
@@ -261,7 +278,7 @@ export const updatePieceValidation = [
     .withMessage("The writing itself can't be empty")
     .isLength({ max: 60000 })
     .withMessage("Body must be at most 60,000 characters"),
-  ...optionalTagsValidation,
+  ...requiredUpdateTagsValidation,
   optionalHttpUrl("music_url"),
   optionalStoragePath("music_storage_path"),
   body("music_title")
@@ -435,7 +452,7 @@ function serializePublicPiece(doc, authorMap) {
   return plain;
 }
 
-function buildPiecePayload(bodyData, userId, existing = null) {
+async function buildPiecePayload(bodyData, userId, existing = null) {
   const payload = {};
 
   for (const field of UPDATABLE_PIECE_FIELDS) {
@@ -470,7 +487,13 @@ function buildPiecePayload(bodyData, userId, existing = null) {
     ) {
       const normalized = sanitizeNullableString(raw);
       if (normalized && !isOwnedStoragePath(normalized, userId)) {
-        throw new AppError(`Forbidden: ${field} does not belong to you`, 403);
+        const bucket = MEDIA_PATH_FIELDS.find((item) => item.field === field)?.bucket;
+        const isShared = bucket
+          ? Boolean(await MediaObject.exists({ bucket, storage_path: normalized, owner_ids: userId }))
+          : false;
+        if (!isShared) {
+          throw new AppError(`Forbidden: ${field} does not belong to you`, 403);
+        }
       }
       payload[field] = normalized;
     } else {
@@ -497,7 +520,7 @@ async function cleanupReplacedMedia(previousDoc, updates) {
     const oldPath = previousDoc[field];
     const newPath = updates[field];
     if (oldPath && oldPath !== newPath) {
-      removals.push(removeUploadedFile(bucket, oldPath));
+      removals.push(cleanupUnreferencedMedia(bucket, oldPath, { PieceModel: Piece }));
     }
   }
   if (removals.length > 0) {
@@ -605,15 +628,28 @@ export async function getPieceFilters(req, res, next) {
     const { collection } = req.query;
     const filter = { visibility: "public", collection };
 
-    const [rawTags, authorIds, rawOriginalAuthors] = await Promise.all([
-      Piece.distinct("tags", filter),
+    const [tagFacetRows, authorIds, rawOriginalAuthors] = await Promise.all([
+      Piece.aggregate([
+        { $match: filter },
+        { $unwind: "$tags" },
+        {
+          $project: {
+            tag: { $toLower: { $trim: { input: "$tags" } } },
+          },
+        },
+        { $match: { tag: { $ne: "" } } },
+        { $group: { _id: "$tag", count: { $sum: 1 } } },
+        { $sort: { count: -1, _id: 1 } },
+      ]),
       Piece.distinct("author_id", filter),
       collection === "loved" ? Piece.distinct("original_author", filter) : Promise.resolve([]),
     ]);
 
-    const tags = normalizeTags(rawTags).sort((a, b) =>
-      a.localeCompare(b, undefined, { sensitivity: "base" }),
-    );
+    const tagCounts = tagFacetRows.map((row) => ({
+      tag: row._id,
+      count: row.count,
+    }));
+    const tags = tagCounts.map((entry) => entry.tag);
 
     const authorMap = await loadPublicAuthorsMap(authorIds);
     const writers = authorIds
@@ -627,6 +663,7 @@ export async function getPieceFilters(req, res, next) {
       status: "success",
       collection,
       tags,
+      tagCounts,
       writers,
       originalAuthors,
     });
@@ -685,7 +722,7 @@ export async function getPieceById(req, res, next) {
  */
 export async function createPiece(req, res, next) {
   try {
-    const payload = buildPiecePayload(req.body, req.user.id, null);
+    const payload = await buildPiecePayload(req.body, req.user.id, null);
     const piece = await Piece.create({
       ...payload,
       author_id: req.user.id,
@@ -723,7 +760,7 @@ export async function updatePiece(req, res, next) {
       cover_image_storage_path: existing.cover_image_storage_path,
     };
 
-    const updates = buildPiecePayload(req.body, req.user.id, existing);
+    const updates = await buildPiecePayload(req.body, req.user.id, existing);
     Object.assign(existing, updates);
     await existing.save();
 
@@ -797,7 +834,7 @@ export async function updatePieceOrigin(req, res, next) {
       }
     }
 
-    const updates = buildPiecePayload(allowedOriginFields, req.user.id, piece);
+    const updates = await buildPiecePayload(allowedOriginFields, req.user.id, piece);
     Object.assign(piece, updates);
     await piece.save();
 

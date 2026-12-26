@@ -103,7 +103,7 @@ export function ChatPanel({ piece }: { piece: Piece }) {
                 : "ml-auto max-w-[85%] bg-primary text-primary-foreground"
             }`}
           >
-            <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
+            <p className="cursor-text select-text whitespace-pre-wrap leading-relaxed">{m.content}</p>
           </div>
         ))}
         {loading && messages[messages.length - 1]?.role !== "assistant" && (

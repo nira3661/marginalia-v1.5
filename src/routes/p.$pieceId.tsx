@@ -255,23 +255,6 @@ function Reader({ piece }: { piece: Piece }) {
       <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-background via-background/80 to-transparent px-4 py-4 sm:px-8">
         <Link to="/" aria-label="Home"><Wordmark className="text-2xl" /></Link>
 
-        <nav className="hidden items-center gap-1 rounded-full border border-border p-1 text-xs sm:flex" aria-label="Collection">
-          {(["own", "loved"] as const).map((c) => (
-            <Link
-              key={c}
-              to="/read/$collection"
-              params={{ collection: c }}
-              search={{ order, writer: undefined, originalAuthor: undefined, tags: undefined }}
-              className={cn(
-                "rounded-full px-3 py-1.5 transition-colors",
-                piece.collection === c ? "bg-paper text-ink" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {PUBLIC_COLLECTIONS[c].label}
-            </Link>
-          ))}
-        </nav>
-
         <div className="flex items-center gap-2 text-xs">
           <FullscreenToggle />
           <ThemeToggle current={theme} onSelect={handleThemeSelect} iconOnly />
@@ -299,9 +282,21 @@ function Reader({ piece }: { piece: Piece }) {
       </header>
 
       {/* the piece */}
-      <main className="relative z-10 mx-auto max-w-2xl px-6 pb-48 pt-32 sm:px-8">
+      <main className="relative z-10 mx-auto max-w-2xl px-6 pb-48 pt-16 sm:px-8 sm:pt-18">
         <p className="animate-rise text-[11px] tracking-[0.25em] text-muted-foreground">
-          {PUBLIC_COLLECTIONS[piece.collection].label}
+          <Link
+            to="/read/$collection"
+            params={{ collection: piece.collection }}
+            search={{
+              order,
+              writer: search.writer,
+              originalAuthor: piece.collection === "loved" ? search.originalAuthor : undefined,
+              tags: search.tags,
+            }}
+            className="transition-colors hover:text-foreground"
+          >
+            {PUBLIC_COLLECTIONS[piece.collection].label}
+          </Link>
           {index >= 0 && ids.length > 0 ? ` · ${index + 1} / ${ids.length}` : ""}
           {piece.visibility !== "public" ? ` · ${piece.visibility}` : ""}
         </p>
@@ -311,18 +306,18 @@ function Reader({ piece }: { piece: Piece }) {
         {piece.collection === "loved" && (piece.original_author || piece.source || discoveredCurrent?.author) ? (
           <div className="animate-rise mt-3 space-y-0.5 [animation-delay:140ms]">
             {piece.original_author || piece.source ? (
-              <p className="text-sm text-primary">
+              <p className="select-text text-sm text-primary">
                 by {[piece.original_author, piece.source].filter(Boolean).join(", ")}
               </p>
             ) : null}
             {discoveredCurrent?.author ? (
-              <p className="text-xs text-muted-foreground">
+              <p className="select-text text-xs text-muted-foreground">
                 Curated by {discoveredCurrent.author.displayName}
               </p>
             ) : null}
           </div>
         ) : discoveredCurrent?.author ? (
-          <p className="animate-rise mt-3 text-xs text-muted-foreground [animation-delay:140ms]">
+          <p className="animate-rise mt-3 select-text text-xs text-muted-foreground [animation-delay:140ms]">
             by {discoveredCurrent.author.displayName}
           </p>
         ) : null}

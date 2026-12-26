@@ -95,7 +95,7 @@ export function AnalysisPanel({ piece, canEdit }: { piece: Piece; canEdit: boole
           </div>
         </>
       ) : piece.analysis ? (
-        <p className="whitespace-pre-wrap font-serif text-lg leading-relaxed text-paper/90">{piece.analysis}</p>
+        <p className="cursor-text select-text whitespace-pre-wrap font-serif text-lg leading-relaxed text-paper/90">{piece.analysis}</p>
       ) : (
         <p className="font-serif text-lg italic text-muted-foreground">
           {canEdit ? "no analysis yet — write one or let the AI draft it." : "no analysis for this piece yet."}

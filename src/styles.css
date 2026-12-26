@@ -238,6 +238,7 @@
 /* Alpine Frost theme (Cool mist paper with soft shadowy perimeter) */
 [data-theme="alpine-frost"], .theme-alpine-frost,
 [data-theme="classic"], .theme-classic {
+  color-scheme: light;
   --background: oklch(0.968 0.007 248);
   --foreground: oklch(0.129 0.042 264.695);
   --card: oklch(0.975 0.005 248);
@@ -261,6 +262,7 @@
 
 /* Atmospheric Themes */
 [data-theme="dark-maroon"], .theme-dark-maroon {
+  color-scheme: dark;
   --background: oklch(0.20 0.04 15);
   --foreground: oklch(0.92 0.02 15);
   --card: oklch(0.24 0.04 15);
@@ -283,6 +285,7 @@
 }
 
 [data-theme="listening-room"], .theme-listening-room {
+  color-scheme: dark;
   --background: oklch(0.165 0.006 60);
   --foreground: oklch(0.94 0.014 85);
   --card: oklch(0.21 0.006 60);
@@ -305,6 +308,7 @@
 }
 
 [data-theme="aged-parchment"], .theme-aged-parchment {
+  color-scheme: light;
   --background: oklch(0.95 0.015 80);
   --foreground: oklch(0.25 0.02 50);
   --card: oklch(0.91 0.018 80);
@@ -327,6 +331,7 @@
 }
 
 [data-theme="rose-dusk"], .theme-rose-dusk {
+  color-scheme: light;
   --background: oklch(0.945 0.017 16);
   --foreground: oklch(0.25 0.032 14);
   --card: oklch(0.912 0.020 16);
@@ -349,6 +354,7 @@
 }
 
 [data-theme="indigo-twilight"], .theme-indigo-twilight {
+  color-scheme: dark;
   --background: oklch(0.18 0.03 260);
   --foreground: oklch(0.93 0.015 260);
   --card: oklch(0.23 0.03 260);
@@ -371,6 +377,7 @@
 }
 
 [data-theme="muted-forest"], .theme-muted-forest {
+  color-scheme: dark;
   --background: oklch(0.19 0.02 150);
   --foreground: oklch(0.93 0.01 150);
   --card: oklch(0.24 0.02 150);
@@ -397,23 +404,18 @@
     border-color: var(--color-border);
   }
 
+  html,
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
 
-  /* Keep interactive UI chrome non-selectable while leaving prose and inputs freely selectable */
-  header,
-  nav,
-  footer,
-  button,
-  [role="button"],
-  [role="menuitem"],
-  [role="option"],
-  [role="tab"],
-  a[href],
-  label,
-  summary {
+  html::backdrop {
+    background-color: var(--color-background);
+  }
+
+  /* Keep all site text non-selectable while keeping form fields and editable areas functional */
+  body {
     -webkit-user-select: none;
     user-select: none;
   }
@@ -422,6 +424,7 @@
   textarea,
   [contenteditable="true"],
   [contenteditable=""],
+  [role="alert"],
   .select-text {
     -webkit-user-select: text;
     user-select: text;
@@ -464,6 +467,48 @@
   ::-webkit-scrollbar-corner {
     background: transparent;
   }
+
+  /* Fullscreen document scrollbar: match theme background to prevent white edge strip and auto-hide when idle */
+  html:fullscreen,
+  html[data-fullscreen="true"] {
+    background-color: var(--color-background);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    html:fullscreen,
+    html[data-fullscreen="true"] {
+      scrollbar-color: transparent var(--color-background);
+    }
+
+    html:fullscreen[data-scrollbar-active="true"],
+    html[data-fullscreen="true"][data-scrollbar-active="true"] {
+      scrollbar-color: color-mix(in oklch, var(--foreground) 28%, transparent) var(--color-background);
+    }
+  }
+
+  html:fullscreen::-webkit-scrollbar-track,
+  html[data-fullscreen="true"]::-webkit-scrollbar-track,
+  html:fullscreen::-webkit-scrollbar-corner,
+  html[data-fullscreen="true"]::-webkit-scrollbar-corner {
+    background-color: var(--color-background);
+  }
+
+  html:fullscreen::-webkit-scrollbar-thumb,
+  html[data-fullscreen="true"]::-webkit-scrollbar-thumb {
+    background-color: transparent;
+  }
+
+  html:fullscreen[data-scrollbar-active="true"]::-webkit-scrollbar-thumb,
+  html[data-fullscreen="true"][data-scrollbar-active="true"]::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklch, var(--foreground) 28%, transparent);
+  }
+
+  html:fullscreen::-webkit-scrollbar-thumb:hover,
+  html[data-fullscreen="true"]::-webkit-scrollbar-thumb:hover,
+  html:fullscreen::-webkit-scrollbar-thumb:active,
+  html[data-fullscreen="true"]::-webkit-scrollbar-thumb:active {
+    background-color: color-mix(in oklch, var(--muted-foreground) 70%, var(--foreground) 30%);
+  }
 }
 
 /* Tailless theme-aware SVG cursors — desktop / fine-pointer devices only */
@@ -495,10 +540,6 @@
   textarea,
   [contenteditable="true"],
   [contenteditable=""],
-  article p,
-  blockquote,
-  pre,
-  code,
   .cursor-text {
     cursor: text;
   }

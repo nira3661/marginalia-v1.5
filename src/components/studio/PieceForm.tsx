@@ -22,8 +22,15 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { apiFetch, apiUpload } from "@/lib/api";
-import { MAX_AUDIO_BYTES, isValidAudioUrl, resolveMusicSrc } from "@/lib/music";
-import { COLLECTIONS, VISIBILITY, normalizeTags, type Collection, type Piece, type PiecePayload, type Visibility } from "@/lib/pieces";
+import {
+  MAX_RAW_AUDIO_BYTES,
+  MAX_RAW_AUDIO_MB,
+  compressAudioFile,
+  formatFileSizeMb,
+  shouldCompressAudio,
+} from "@/lib/audio-compress";
+import { MAX_AUDIO_BYTES, MAX_AUDIO_MB, isValidAudioUrl, resolveMusicSrc } from "@/lib/music";
+import { COLLECTIONS, VISIBILITY, fetchFilterOptions, normalizeTags, type Collection, type Piece, type PiecePayload, type Visibility } from "@/lib/pieces";
 import { READER_THEMES, DEFAULT_READER_THEME, parseReaderTheme, type ReaderTheme } from "@/lib/reader-themes";
 import { cn } from "@/lib/utils";
 
@@ -83,10 +90,22 @@ export function PieceForm({
   const [file, setFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
+  const [compressProgress, setCompressProgress] = useState<number | null>(null);
   const [drafting, setDrafting] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const savedRef = useRef(false);
+
+  const filtersQuery = useQuery({
+    queryKey: ["piece-filters", form.collection],
+    queryFn: () => fetchFilterOptions(form.collection),
+    staleTime: 60_000,
+  });
+
+  const suggestedTags = useMemo(() => {
+    const ranked = filtersQuery.data?.tags ?? [];
+    return ranked.filter((tag) => !form.tags.includes(tag)).slice(0, 8);
+  }, [filtersQuery.data?.tags, form.tags]);
 
   const dirty = file !== null || tagInput.trim().length > 0 || JSON.stringify(form) !== JSON.stringify(start);
 
@@ -120,9 +139,13 @@ export function PieceForm({
   const filePreview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => { if (filePreview) URL.revokeObjectURL(filePreview); }, [filePreview]);
   const storedPreview = useQuery({
-    queryKey: ["music-src-edit", existing?.music_storage_path],
+    queryKey: ["music-src-edit", existing?.music_storage_path, existing?.music_url],
     enabled: !!existing?.music_storage_path && form.musicMode === "upload" && !file,
-    queryFn: () => resolveMusicSrc({ music_storage_path: existing!.music_storage_path, music_url: null }),
+    queryFn: () =>
+      resolveMusicSrc({
+        music_storage_path: existing!.music_storage_path,
+        music_url: existing!.music_url ?? null,
+      }),
   });
   const previewSrc =
     form.musicMode === "upload"
@@ -137,8 +160,11 @@ export function PieceForm({
       setErrors((e) => ({ ...e, musicFile: "That isn't an audio file (try mp3, m4a, wav, ogg)." }));
       return;
     }
-    if (f.size > MAX_AUDIO_BYTES) {
-      setErrors((e) => ({ ...e, musicFile: "That file is over 50 MB." }));
+    if (f.size > MAX_RAW_AUDIO_BYTES) {
+      setErrors((e) => ({
+        ...e,
+        musicFile: `That file is over ${MAX_RAW_AUDIO_MB} MB even before compression. Try a shorter clip or paste a direct link.`,
+      }));
       return;
     }
     setFile(f);
@@ -159,6 +185,10 @@ export function PieceForm({
     if (form.title.length > 300) e.title = "Keep the title under 300 characters.";
     if (form.collection === "loved" && !form.originalAuthor.trim()) {
       e.originalAuthor = "Original author is required for writings you love.";
+    }
+    const pendingTags = normalizeTags([...form.tags, ...tagInput.split(",")]);
+    if (pendingTags.length === 0) {
+      e.tags = "Add at least one tag for this piece.";
     }
     if (form.musicMode === "link" && !isValidAudioUrl(form.musicUrl)) e.musicUrl = "Paste a full link starting with https://";
     if (form.musicMode === "upload" && !file && !existing?.music_storage_path) e.musicFile = "Choose an audio file, or pick another music option.";
@@ -205,9 +235,41 @@ export function PieceForm({
       let musicUrl: string | null = null;
       if (form.musicMode === "upload") {
         storagePath = existing?.music_storage_path ?? null;
+        musicUrl =
+          existing?.music_storage_path && existing?.music_url && isValidAudioUrl(existing.music_url)
+            ? existing.music_url
+            : null;
         if (file) {
-          const uploaded = await apiUpload("music", file);
+          let fileToUpload = file;
+          if (shouldCompressAudio(file)) {
+            setCompressProgress(0);
+            const result = await compressAudioFile(file, {
+              onProgress: (pct) => setCompressProgress(pct),
+            });
+            setCompressProgress(null);
+            fileToUpload = result.file;
+            if (result.compressed) {
+              toast.info(
+                `Compressed audio: ${formatFileSizeMb(result.originalBytes)} → ${formatFileSizeMb(result.finalBytes)}`,
+              );
+            }
+          }
+
+          if (fileToUpload.size > MAX_AUDIO_BYTES) {
+            setErrors((e) => ({
+              ...e,
+              musicFile: `After compression, this file is still ${formatFileSizeMb(fileToUpload.size)} (max ${MAX_AUDIO_MB} MB). Trim it or paste a direct link.`,
+            }));
+            setSaving(false);
+            return;
+          }
+
+          const uploaded = await apiUpload("music", fileToUpload);
           storagePath = uploaded.storage_path;
+          musicUrl = isValidAudioUrl(uploaded.url) ? uploaded.url : null;
+          if (uploaded.deduplicated) {
+            toast.info("Matched an existing track — reused without using extra storage");
+          }
         }
       } else if (form.musicMode === "link") {
         musicUrl = form.musicUrl.trim();
@@ -278,6 +340,7 @@ export function PieceForm({
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't save");
     } finally {
+      setCompressProgress(null);
       setSaving(false);
     }
   }
@@ -343,7 +406,7 @@ export function PieceForm({
 
         {form.collection === "loved" ? (
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Original Author (required)" error={errors.originalAuthor} htmlFor="author">
+            <Field label="Original Author" required error={errors.originalAuthor} htmlFor="author">
               <Input
                 id="author"
                 required
@@ -362,10 +425,17 @@ export function PieceForm({
 
         <Field
           label="Tags / Genre"
+          required
+          error={errors.tags}
           htmlFor="tags"
-          hint="Press Enter or comma to add tags — saved lowercase and trimmed (optional)."
+          hint="Press Enter or comma to add tags — saved lowercase and trimmed."
         >
-          <div className="flex flex-wrap items-center gap-2 rounded-md border border-input bg-transparent px-3 py-2 focus-within:ring-1 focus-within:ring-ring">
+          <div
+            className={cn(
+              "flex flex-wrap items-center gap-2 rounded-md border bg-transparent px-3 py-2 focus-within:ring-1 focus-within:ring-ring",
+              errors.tags ? "border-destructive" : "border-input",
+            )}
+          >
             {form.tags.map((tag) => (
               <span
                 key={tag}
@@ -385,9 +455,15 @@ export function PieceForm({
             <input
               id="tags"
               type="text"
+              required={form.tags.length === 0}
+              aria-required="true"
+              aria-invalid={!!errors.tags}
               value={tagInput}
               onChange={(e) => {
                 const val = e.target.value;
+                if (errors.tags && val.trim()) {
+                  setErrors((prev) => ({ ...prev, tags: undefined }));
+                }
                 if (val.includes(",")) {
                   addTagsFromInput(val);
                 } else {
@@ -398,13 +474,28 @@ export function PieceForm({
               onBlur={() => {
                 if (tagInput.trim()) addTagsFromInput(tagInput);
               }}
-              placeholder={form.tags.length === 0 ? "e.g. poetry, rain, reflection" : "add another tag…"}
+              placeholder={form.tags.length === 0 ? "e.g. poetry, letter, rain, reflection" : "add another tag…"}
               className="min-w-[140px] flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
             />
           </div>
+          {suggestedTags.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1.5 pt-1" aria-label="Popular tag suggestions">
+              <span className="mr-1 text-[11px] text-muted-foreground">Popular:</span>
+              {suggestedTags.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => set("tags", normalizeTags([...form.tags, tag]))}
+                  className="rounded-full border border-border bg-background/40 px-2.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground"
+                >
+                  + {tag}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </Field>
 
-        <Field label="The writing" error={errors.body} htmlFor="body" hint={`${words} word${words === 1 ? "" : "s"} · line breaks are kept exactly as you type them`}>
+        <Field label="The writing" required error={errors.body} htmlFor="body" hint={`${words} word${words === 1 ? "" : "s"} · line breaks are kept exactly as you type them`}>
           <Textarea
             id="body"
             value={form.body}
@@ -420,7 +511,7 @@ export function PieceForm({
       <Section n="02" title="music">
         <div className="grid gap-3 sm:grid-cols-3">
           <ChoiceCard selected={form.musicMode === "none"} onSelect={() => set("musicMode", "none")} title="No music" hint="Silence suits it." icon={<X className="h-4 w-4" />} />
-          <ChoiceCard selected={form.musicMode === "upload"} onSelect={() => set("musicMode", "upload")} title="Upload a file" hint="mp3, m4a, wav, ogg · up to 50 MB" icon={<Upload className="h-4 w-4" />} />
+          <ChoiceCard selected={form.musicMode === "upload"} onSelect={() => set("musicMode", "upload")} title="Upload a file" hint={`auto-compressed to MP3 · max ${MAX_AUDIO_MB} MB stored`} icon={<Upload className="h-4 w-4" />} />
           <ChoiceCard selected={form.musicMode === "link"} onSelect={() => set("musicMode", "link")} title="Paste a link" hint="Direct audio links, e.g. Catbox" icon={<Link2 className="h-4 w-4" />} />
         </div>
 
@@ -442,7 +533,14 @@ export function PieceForm({
             >
               <FileAudio className="h-6 w-6 text-primary" />
               {file ? (
-                <p className="text-sm">{file.name} <span className="text-muted-foreground">· {(file.size / 1024 / 1024).toFixed(1)} MB</span></p>
+                <p className="text-sm">
+                  {file.name} <span className="text-muted-foreground">· {formatFileSizeMb(file.size)}</span>
+                  {shouldCompressAudio(file) ? (
+                    <span className="block text-xs text-muted-foreground">
+                      Will be auto-compressed to 128 kbps MP3 on save
+                    </span>
+                  ) : null}
+                </p>
               ) : existing?.music_storage_path ? (
                 <p className="text-sm">A file is already attached. Drop a new one to replace it.</p>
               ) : (
@@ -568,7 +666,13 @@ export function PieceForm({
           ) : null}
           <span className="ml-auto text-xs text-muted-foreground">{dirty ? "unsaved changes" : "no changes"}</span>
           <Button type="submit" disabled={saving}>
-            {saving ? "saving…" : existing ? "save changes" : "add to archive"}
+            {compressProgress !== null
+              ? `compressing… ${compressProgress}%`
+              : saving
+                ? "saving…"
+                : existing
+                  ? "save changes"
+                  : "add to archive"}
           </Button>
         </div>
       </div>
@@ -594,6 +698,7 @@ function Field({
   error,
   hint,
   icon,
+  required,
   children,
 }: {
   label: string;
@@ -601,13 +706,21 @@ function Field({
   error?: string | undefined;
   hint?: string;
   icon?: ReactNode;
+  required?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="grid gap-2" data-invalid={!!error}>
       <Label htmlFor={htmlFor} className="flex items-center gap-1.5">
         {icon}
-        {label}
+        <span>
+          {label}
+          {required ? (
+            <span className="ml-0.5 text-destructive" aria-hidden="true">
+              *
+            </span>
+          ) : null}
+        </span>
       </Label>
       {children}
       {error ? <p className="text-xs text-destructive">{error}</p> : hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}

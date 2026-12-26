@@ -52,9 +52,15 @@ export type DiscoverPiecesParams = {
   limit?: number | undefined;
 };
 
+export type TagFacet = {
+  tag: string;
+  count: number;
+};
+
 export type FilterOptions = {
   collection: Collection;
   tags: string[];
+  tagCounts: TagFacet[];
   writers: PublicAuthor[];
   originalAuthors: string[];
 };
@@ -177,14 +183,20 @@ export async function fetchDiscoverPieces(
   return res.pieces ?? [];
 }
 
-/** Public filter facets (tags, writers, originalAuthors) for a collection. */
+/** Public filter facets (tags ordered by popularity, writers, originalAuthors) for a collection. */
 export async function fetchFilterOptions(collection: Collection): Promise<FilterOptions> {
-  const res = await apiFetch<{ status: string } & FilterOptions>(
+  const res = await apiFetch<{ status: string } & Partial<FilterOptions>>(
     `/pieces/filters?collection=${encodeURIComponent(collection)}`,
   );
+  const tags = res.tags ?? [];
+  const tagCounts =
+    Array.isArray(res.tagCounts) && res.tagCounts.length > 0
+      ? res.tagCounts
+      : tags.map((tag) => ({ tag, count: 0 }));
   return {
     collection: res.collection ?? collection,
-    tags: res.tags ?? [],
+    tags,
+    tagCounts,
     writers: res.writers ?? [],
     originalAuthors: res.originalAuthors ?? [],
   };

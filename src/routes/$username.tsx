@@ -245,15 +245,15 @@ function PublicWriterProfilePage() {
                   </div>
 
                   <div className="min-w-0">
-                    <h1 className="font-serif text-3xl font-light italic leading-tight text-paper sm:text-4xl">
+                    <h1 className="select-text font-serif text-3xl font-light italic leading-tight text-paper sm:text-4xl">
                       {displayName}
                     </h1>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
                       {profile.username ? (
-                        <span className="font-mono">@{profile.username}</span>
+                        <span className="select-text font-mono">@{profile.username}</span>
                       ) : null}
                       {profile.username && joinLabel ? <span aria-hidden>·</span> : null}
-                      {joinLabel ? <span>{joinLabel}</span> : null}
+                      {joinLabel ? <span className="select-text">{joinLabel}</span> : null}
                     </div>
                   </div>
                 </div>

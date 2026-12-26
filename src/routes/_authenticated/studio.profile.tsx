@@ -428,13 +428,13 @@ function EditProfilePage() {
             </div>
 
             {usernameError ? (
-              <p className="text-xs text-destructive">{usernameError}</p>
+              <p className="select-text text-xs text-destructive">{usernameError}</p>
             ) : usernameReserved ? (
-              <p className="text-xs text-destructive">
+              <p className="select-text text-xs text-destructive">
                 That username is reserved. Please pick another.
               </p>
             ) : usernameInvalid ? (
-              <p className="text-xs text-destructive">
+              <p className="select-text text-xs text-destructive">
                 Use 3–30 characters: lowercase letters, numbers, hyphens, or underscores.
               </p>
             ) : (
@@ -445,7 +445,7 @@ function EditProfilePage() {
 
             {shareableUrl ? (
               <div className="mt-1 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-background/50 px-3 py-2 text-xs">
-                <span className="min-w-0 truncate font-mono text-muted-foreground">
+                <span className="min-w-0 select-text truncate font-mono text-muted-foreground">
                   {shareableUrl}
                 </span>
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -577,7 +577,7 @@ function EditProfilePage() {
             <p className="text-xs italic text-muted-foreground">No links added yet.</p>
           )}
 
-          {linksError ? <p className="text-xs text-destructive">{linksError}</p> : null}
+          {linksError ? <p className="select-text text-xs text-destructive">{linksError}</p> : null}
         </section>
 
         {/* Actions */}

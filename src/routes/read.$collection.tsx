@@ -8,6 +8,7 @@ import { Wordmark } from "@/components/Wordmark";
 import { FullscreenToggle } from "@/components/FullscreenToggle";
 import { HeaderAccountMenu } from "@/components/HeaderAccountMenu";
 import { ThemeToggle } from "@/components/reader/ThemeToggle";
+import { TagFilterButton } from "@/components/reader/TagFilterButton";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
 import {
@@ -260,7 +261,12 @@ function CommunityFeed({ collection }: { collection: Collection }) {
               ) : null}
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
+            <div
+              className={cn(
+                "grid gap-3 sm:grid-cols-2",
+                collection === "loved" ? "lg:grid-cols-3 lg:max-w-4xl" : "lg:max-w-2xl",
+              )}
+            >
               {collection === "loved" ? (
                 <label className="grid gap-1.5 text-xs">
                   <span className="text-muted-foreground">Original Author</span>
@@ -300,32 +306,29 @@ function CommunityFeed({ collection }: { collection: Collection }) {
                   ))}
                 </select>
               </label>
+
+              <TagFilterButton
+                tagCounts={filterOptions?.tagCounts ?? []}
+                selectedTags={selectedTags}
+                onToggleTag={toggleTag}
+                onClearTags={() => updateSearch({ tags: undefined })}
+              />
             </div>
 
-            {(filterOptions?.tags ?? []).length > 0 ? (
-              <div className="space-y-2">
-                <span className="block text-xs text-muted-foreground">Tags / Genre</span>
-                <div className="flex flex-wrap gap-2">
-                  {(filterOptions?.tags ?? []).map((tag) => {
-                    const active = selectedTags.includes(tag);
-                    return (
-                      <button
-                        key={tag}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => toggleTag(tag)}
-                        className={cn(
-                          "rounded-full border px-3 py-1 text-xs transition-colors",
-                          active
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : "border-border bg-background/40 text-muted-foreground hover:border-paper/50 hover:text-foreground",
-                        )}
-                      >
-                        {tag}
-                      </button>
-                    );
-                  })}
-                </div>
+            {selectedTags.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {selectedTags.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => toggleTag(tag)}
+                    aria-label={`Remove tag filter ${tag}`}
+                    className="inline-flex items-center gap-1 rounded-full border border-primary bg-primary px-3 py-1 text-xs text-primary-foreground transition-colors hover:bg-primary/90"
+                  >
+                    {tag}
+                    <X className="h-3 w-3" />
+                  </button>
+                ))}
               </div>
             ) : null}
           </div>

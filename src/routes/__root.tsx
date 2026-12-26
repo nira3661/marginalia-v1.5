@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { ThemeCursor } from "@/components/ThemeCursor";
+import { FullscreenScrollbarAutohide } from "@/components/FullscreenScrollbarAutohide";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -146,6 +147,7 @@ function RootComponent() {
         <ThemeProvider>
           <TooltipProvider delayDuration={250}>
             <ThemeCursor />
+            <FullscreenScrollbarAutohide />
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
             <Toaster />

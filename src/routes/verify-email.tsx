@@ -97,7 +97,7 @@ function VerifyEmailPage() {
           <>
             <CheckCircle2 className="mx-auto h-8 w-8 text-primary" />
             <h1 className="mt-4 font-serif text-2xl italic">Email verified!</h1>
-            <p className="mt-2 text-xs text-muted-foreground">{state.message}</p>
+            <p className="mt-2 select-text text-xs text-muted-foreground">{state.message}</p>
             <div className="mt-6 flex flex-col gap-2">
               <Button asChild className="h-10">
                 <Link to="/auth">Sign in</Link>
@@ -110,7 +110,7 @@ function VerifyEmailPage() {
           <>
             <XCircle className="mx-auto h-8 w-8 text-destructive" />
             <h1 className="mt-4 font-serif text-2xl italic">link invalid or expired</h1>
-            <p className="mt-2 text-xs text-muted-foreground">{state.message}</p>
+            <p className="mt-2 select-text text-xs text-muted-foreground">{state.message}</p>
             <div className="mt-6 flex flex-col gap-2">
               <Button asChild variant="outline" className="h-10">
                 <Link to="/auth">Back to sign in</Link>
