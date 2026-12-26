@@ -26,6 +26,7 @@ import {
   MAX_BIO_LENGTH,
   MAX_DISPLAY_NAME_LENGTH,
   MAX_PROFILE_LINKS,
+  RESERVED_USERNAMES,
   USERNAME_PATTERN,
   getProfileInitials,
   resolveAvatarUrl,
@@ -100,18 +101,20 @@ function EditProfilePage() {
   }, [user]);
 
   const normalizedUsername = username.trim().toLowerCase();
+  const usernameReserved =
+    normalizedUsername.length > 0 && RESERVED_USERNAMES.has(normalizedUsername);
   const usernameInvalid =
     normalizedUsername.length > 0 && !USERNAME_PATTERN.test(normalizedUsername);
+  const usernameHasError = usernameInvalid || usernameReserved;
   const shareHandle =
-    normalizedUsername && !usernameInvalid
-      ? normalizedUsername
-      : user?.username || user?.id || "";
-  const relativeProfilePath = shareHandle ? `/u/${shareHandle}` : "";
+    normalizedUsername && !usernameHasError ? normalizedUsername : "";
+  const relativeProfilePath = shareHandle ? `/${shareHandle}` : "";
   const shareableUrl = relativeProfilePath
     ? origin
       ? `${origin}${relativeProfilePath}`
       : relativeProfilePath
     : "";
+  const savedProfileHandle = user?.username || "";
   const resolvedAvatar = resolveAvatarUrl(avatarUrl);
   const initials = getProfileInitials(displayName, normalizedUsername, user?.email);
 
@@ -192,6 +195,10 @@ function EditProfilePage() {
       setUsernameError(
         "Use 3–30 characters: lowercase letters, numbers, hyphens, or underscores.",
       );
+      return;
+    }
+    if (usernameReserved) {
+      setUsernameError("That username is reserved. Please pick another.");
       return;
     }
 
@@ -365,13 +372,17 @@ function EditProfilePage() {
                 spellCheck={false}
                 className={cn(
                   "bg-background/70 pl-7 font-mono text-sm",
-                  (usernameInvalid || usernameError) && "border-destructive focus-visible:ring-destructive",
+                  (usernameHasError || usernameError) && "border-destructive focus-visible:ring-destructive",
                 )}
               />
             </div>
 
             {usernameError ? (
               <p className="text-xs text-destructive">{usernameError}</p>
+            ) : usernameReserved ? (
+              <p className="text-xs text-destructive">
+                That username is reserved. Please pick another.
+              </p>
             ) : usernameInvalid ? (
               <p className="text-xs text-destructive">
                 Use 3–30 characters: lowercase letters, numbers, hyphens, or underscores.
@@ -407,12 +418,12 @@ function EditProfilePage() {
                       </>
                     )}
                   </Button>
-                  {user && relativeProfilePath ? (
+                  {savedProfileHandle && savedProfileHandle === normalizedUsername ? (
                     <Link
-                      to="/u/$username"
-                      params={{ username: user.username || user.id }}
+                      to="/$username"
+                      params={{ username: savedProfileHandle }}
                       className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
-                      title="Open your current public profile"
+                      title="Open your public profile"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       <span className="hidden sm:inline">View</span>
@@ -420,6 +431,12 @@ function EditProfilePage() {
                   ) : null}
                 </div>
               </div>
+            ) : !usernameHasError ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Claim a username above to get your shareable link (e.g.{" "}
+                <span className="font-mono">{origin ? `${origin}/your-handle` : "/your-handle"}</span>
+                ).
+              </p>
             ) : null}
           </div>
 
@@ -529,7 +546,7 @@ function EditProfilePage() {
                 Saved
               </span>
             ) : null}
-            <Button type="submit" disabled={saving || uploadingAvatar || usernameInvalid}>
+            <Button type="submit" disabled={saving || uploadingAvatar || usernameHasError}>
               {saving ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />

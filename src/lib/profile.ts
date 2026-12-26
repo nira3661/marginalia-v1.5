@@ -42,6 +42,19 @@ export type UpdateProfilePayload = {
 };
 
 export const USERNAME_PATTERN = /^[a-z0-9_-]{3,30}$/;
+export const RESERVED_USERNAMES = new Set([
+  "me",
+  "api",
+  "auth",
+  "admin",
+  "forgot-password",
+  "read",
+  "reset-password",
+  "settings",
+  "studio",
+  "uploads",
+  "verify-email",
+]);
 export const MAX_BIO_LENGTH = 1000;
 export const MAX_DISPLAY_NAME_LENGTH = 80;
 export const MAX_PROFILE_LINKS = 10;
@@ -126,10 +139,10 @@ export async function fetchPublicUser(username: string): Promise<PublicUserProfi
 export async function fetchPublicUserPieces(
   username: string,
   params: {
-    collection?: Collection;
-    sort?: ProfileSortOrder;
-    tag?: string;
-    q?: string;
+    collection?: Collection | undefined;
+    sort?: ProfileSortOrder | undefined;
+    tag?: string | undefined;
+    q?: string | undefined;
   } = {},
 ): Promise<PublicUserPiecesResponse> {
   const qs = new URLSearchParams();

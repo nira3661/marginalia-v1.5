@@ -14,7 +14,19 @@ import { serializeUser } from "./authController.js";
 const USERNAME_REGEX = /^[a-z0-9_-]{3,30}$/;
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const AVATAR_URL_PREFIX = "/uploads/avatars/";
-const RESERVED_USERNAMES = new Set(["me"]);
+const RESERVED_USERNAMES = new Set([
+  "me",
+  "api",
+  "auth",
+  "admin",
+  "forgot-password",
+  "read",
+  "reset-password",
+  "settings",
+  "studio",
+  "uploads",
+  "verify-email",
+]);
 const MAX_PROFILE_LINKS = 10;
 
 function isValidRelativeStoragePath(value) {

@@ -1,61 +1,270 @@
-# Lined Notes Reading Room
+# Marginalia
 
-Create "Lined Notes" (formerly Marginalia / Page and Palimpsest), an intimate digital reading room and archive for poetry and notes inspired by because-recollection.com.
+**Live Demo:** [marginalia-v15.vercel.app](https://marginalia-v15.vercel.app)
 
-The starting codebase is attached as lined-notes.zip (containing a full TanStack Start + React + Tailwind v4 + Supabase architecture). You must build upon and evolve this codebase.
+![Frontend: Vercel](https://img.shields.io/badge/Frontend-Vercel-000000?style=flat-square&logo=vercel)
+![Backend: Render](https://img.shields.io/badge/Backend-Render-46E3B7?style=flat-square&logo=render&logoColor=111)
+![Database: MongoDB Atlas](https://img.shields.io/badge/Database-MongoDB%20Atlas-47A248?style=flat-square&logo=mongodb&logoColor=white)
 
-## Locked
-- Brand & Name: "Lined Notes" with tagline "poems, reflections, and the music they were written to."
-- Logo & Wordmark: "Margin & Stanza" SVG mark with wordmark set in Google Font "Newsreader", as provided in the attached lockup.svg and logo.svg.
-- Color Environments (5 tactile palettes switchable via reader toggle, plus an author-set default per piece):
-  1. Dark Maroon: Background oklch(0.20 0.04 15) / #2B1117, text oklch(0.92 0.02 15) / #F3E6E8, accent #C94A5E
-  2. Listening Room (Current dark): Warm near-black charcoal oklch(0.165 0.006 60) / #191817, paper text oklch(0.94 0.014 85) / #F0EDE6, cadmium orange accent oklch(0.7 0.17 48) / #E06D3B
-  3. Aged Parchment: Cream linen paper #F5EFE6, deep sepia ink #2C2520, terracotta accent #964B32
-  4. Indigo Twilight: Midnight navy #0F1626, starlight text #E8ECF4, dusty cobalt accent #638ECC
-  5. Muted Forest: Spruce moss #141C16, pale sage text #E6EDE8, celadon accent #689D74
-- Spatial Panel Navigation:
-  - Left panel: Personal Marginalia (private reader notes, saved and editable).
-  - Right panel: Reader Dialogue (AI discussion companion).
-  - Bottom panel: Public Analysis / Commentary (curated literary context).
-  - Top / Slide-Over sheet: "The Origin" (Palimpsest) — holds the full cover artwork/photograph, date & location stamp, and author's note on the circumstance that sparked the piece, keeping the main poem canvas uncrowded and pristine.
-- Sound & Dual-Track Audio:
-  - Supports both background musical score (uploaded audio or external streaming link) AND author spoken recitation.
-  - Auto-ducking: playing spoken recitation automatically smoothly lowers ambient score volume to ~20% so voice stays intimate and clear.
-  - Footer player controls with quick toggle between score, voice, or both.
-- Reading Sequence:
-  - Linear order or shuffle toggle.
-  - Arrow key navigation (Left/Right) and edge swipe/click handles.
-- Collections:
-  - "My Writing" (own) vs "Writings I Love" (loved).
-- Studio / Uploader:
-  - Piece form with title, body, collection, visibility (public/unlisted/private), music track + recitation audio, cover image/artwork upload, origin context (date, location, circumstance story), and public analysis note.
+A full-stack communal writing archive and distraction-free reading room where writers draft privately, curate pieces they love, pair writings with music, and keep personal margin notes.
 
-## Open
-- Database schema migrations for Supabase/Drizzle to support the new fields on `pieces`: `theme` enum/string, `recitation_url`, `recitation_storage_path`, `cover_image_url`, `cover_image_storage_path`, `origin_notes`, `origin_date`, `origin_location`.
-- Audio mixing implementation: Web Audio API or dual HTML5 `<audio>` elements with smooth volume easing for ducking when recitation begins/pauses.
-- In-text marginalia: clicking or tapping on a line or stanza highlights it and links to the margin note.
-- Broadsheet postcard export feature: simple modal that renders the poem, title, date, and cover artwork in a bookplate layout that users can download as an image.
-- Storage bucket setup for recitations and cover images alongside music.
+---
 
-build a real working app, not a clickable prototype; the screen and kit files show layout, content and look (a wireframe's, structure only) and are never code to copy. The screens are the moments the user designed, not the whole product. Before building, walk through each flow as its user would and design what the pictures leave out, as a product designer would for this product: the steps a flow needs to finish and how the app responds to what the user does, including the moments its users will actually run into, like waiting on something or finding nothing yet. Add nothing a user of this product would never meet, and keep an app the user wants simple, simple. Never leave a step the product's core flows need as "coming soon", unless the brief says the user chose to. Where such a step needs an outside service, build every part up to it and say in your reply what's left to connect. Fill product gaps only, never a look the design set: an added step reuses the UI kit's tokens, chrome and parts and the nearest designed screen's layout, with no new visual direction. Look at every screen's picture before writing code.
+## Problem Statement & Solution
 
-This project was built with [Lovable](https://lovable.dev).
+Writing, saved excerpts, soundtrack pairings, and private reflections are usually scattered across separate note apps, bookmarks, and docs. Publishing them often strips away reading atmosphere or blurs the line between rough drafts and finished work.
 
-## Build with Lovable
+**Marginalia** separates private drafting from public reading and curation:
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/ed972f0f-c2da-485d-844c-874e34e33538).
+- **Private workspace (`/studio`, `/studio/new`, `/studio/:pieceId`, `/studio/profile`):** Protected studio for composing, editing, ordering, attaching media, managing public/unlisted/private visibility, and customizing a writer profile.
+- **Public archive & reader (`/`, `/read/own`, `/read/loved`, `/p/:pieceId`, `/:username`):** Clean editorial feeds for original pieces (**Our Writing**) and curated favorites (**Writings We Love**), writer profile pages with live search/tag filtering, and a distraction-free reader with slide-in drawers and ambient audio.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+---
 
-## Development
+## Key Features
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+- **Authentication & Account Recovery:** Email/password registration and login with `bcryptjs` password hashing and JWT bearer auth, SHA-256-hashed email verification links (with resend cooldown), and password reset flows via webhook (with console fallback in local development). The first registered user atomically receives the `admin` role via `SystemLock`, and every registered user receives the `writer` role.
+- **Writer Profiles & Handles:** Edit display name, unique lowercase `@username` handle (3–30 chars, sparse unique index), bio/about text (up to 1,000 chars), avatar portrait, and optional website/social links at `/studio/profile`. Public writer pages at `/:username` (legacy `/u/:username` redirects cleanly) feature a Medium-inspired vertical writings list, debounced live search (`?q=...`), newest/oldest sorting, dynamic tag filter pills (`availableTags`), reading time estimates, and one-click profile link copying.
+- **My Studio (CRUD & Ordering):** Full create, read, update, and delete workflow for pieces in two collections (`own` and `loved`), visibility controls (`public`, `unlisted`, `private`), drag/arrow reordering (`PATCH /api/pieces/reorder`), and automatic cleanup of replaced/deleted local media files and cascaded notes/marginalia.
+- **Community Archive Feeds:** Browse `/read/own` (**Our Writing**) and `/read/loved` (**Writings We Love**) with filtering by writer, original author (for `loved`), and normalized tags, plus sequential (`in_order`) or shuffled (`random`) reading queues.
+- **Distraction-Free Reader (`/p/:pieceId`):**
+  - Clean serif typography with keyboard navigation (`←` / `→`) across reading queues and per-piece author-configured default themes.
+  - **Left drawer — Private Notes:** Autosaving per-user notes (`PUT /api/pieces/:pieceId/notes`), visible only to the signed-in reader.
+  - **Right drawer — AI Reading Companion:** Streaming conversation scoped to public/unlisted pieces (`POST /api/pieces/:pieceId/chat` / `POST /api/public/chat`).
+  - **Bottom drawer — Public Analysis:** Shared commentary note editable by the piece's author, with optional AI drafting (`POST /api/pieces/:pieceId/analysis/draft`).
+  - **Audio Player:** Plays attached background music from uploaded files or external `http(s)` links.
+- **Line-Level Marginalia & Origin Metadata (Backend API):** Express + MongoDB endpoints exist for per-line reader annotations (`/api/pieces/:pieceId/marginalia/:lineIndex`), origin/palimpsest notes (`PATCH /api/pieces/:pieceId/origin`), spoken recitation paths, and cover artwork paths alongside music uploads.
+- **Media Uploads (`multer`):** Authenticated per-user local disk storage under `server/uploads/{music,recitations,cover-art,avatars}/<userId>/<uuid>.<ext>`, served statically at `/uploads/...` with MIME/size limits (50 MB audio, 10 MB cover art, 5 MB raster avatars) and strict ownership checks.
+- **6 Switchable Reading Themes:** *Alpine Frost*, *Dark Maroon*, *Listening Room*, *Aged Parchment*, *Indigo Twilight*, and *Muted Forest* — persisted in `localStorage` with session override support.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| --- | --- |
+| **Frontend** | React 19, TypeScript, Vite 8, TanStack Start, TanStack Router, TanStack Query, Tailwind CSS v4, Radix UI / shadcn primitives, Lucide React, Sonner |
+| **Backend** | Node.js (ESM), Express 4, `express-validator`, `multer`, `jsonwebtoken`, `bcryptjs`, `cors`, `dotenv` |
+| **Database** | MongoDB + Mongoose 8 (string UUID `_id`s exposed as `id`) |
+| **Testing** | Vitest, React Testing Library, jsdom |
+
+---
+
+## Architecture & Database Diagram
+
+### System Architecture
+
+```mermaid
+flowchart LR
+    Browser["Browser Client\n(React / TanStack Start on Vercel)"]
+    API["Express API Server\n(Node.js on Render)"]
+    MW["Middlewares\n(CORS, JWT Auth, optionalAuth,\nexpress-validator, Error Handler)"]
+    Ctrl["Controllers\n(auth, profile, piece, note,\nmarginalia, upload, chat)"]
+    Uploads["Multer Local Disk Storage\nserver/uploads/{music,recitations,\ncover-art,avatars}/<userId>/"]
+    DB["MongoDB Atlas\n(Mongoose 8 Models)"]
+    AI["Optional OpenAI-Compatible API\n(Chat & Analysis Draft)"]
+    Mail["Optional Email Webhook\n(Verify & Reset Links)"]
+
+    Browser -->|"HTTPS REST / SSE\nAuthorization: Bearer JWT"| API
+    Browser -.->|"GET /uploads/..."| Uploads
+    API --> MW --> Ctrl
+    Ctrl --> Uploads
+    Ctrl --> DB
+    Ctrl -.->|"If AI_API_KEY set"| AI
+    Ctrl -.->|"If EMAIL_WEBHOOK_URL set"| Mail
+```
+
+### Database ER Diagram
+
+Generated directly from the Mongoose schemas in `server/models/` (all documents use string UUID `_id` values):
+
+```mermaid
+erDiagram
+    User ||--o{ UserRole : "has"
+    User ||--o| SystemLock : "first-owner lock"
+    User ||--o{ Piece : "authors"
+    User ||--o{ PieceNote : "writes"
+    User ||--o{ PieceMarginalia : "annotates"
+    Piece ||--o{ PieceNote : "has"
+    Piece ||--o{ PieceMarginalia : "has"
+
+    User {
+        string _id PK "UUID"
+        string email UK "lowercase, required"
+        string username UK "sparse, 3-30 chars"
+        string displayName "default empty, max 80"
+        string bio "default empty, max 1000"
+        string avatarUrl "default empty"
+        string avatarStoragePath "default empty"
+        object_array links "label, url subdocs"
+        string password_hash "select: false"
+        date email_verified_at "nullable"
+        boolean isVerified "default false"
+        string verificationToken "select: false"
+        date verificationExpires "select: false"
+        string resetPasswordToken "select: false"
+        date resetPasswordExpires "select: false"
+        string_array providers "email | google | lovable"
+        map provider_subject_ids "optional"
+        date created_at
+        date updated_at
+    }
+
+    UserRole {
+        string _id PK "UUID"
+        string user_id FK "ref User, unique w/ role"
+        string role "admin | writer"
+        date created_at
+    }
+
+    SystemLock {
+        string _id PK "UUID"
+        string user_id FK "ref User"
+        date assigned_at
+    }
+
+    Piece {
+        string _id PK "UUID"
+        string author_id FK "ref User"
+        string collection "own | loved"
+        string title "max 300"
+        string original_author "required if loved"
+        string_array tags "lowercased, deduped"
+        string source "nullable"
+        string body "max 60000"
+        string music_url "nullable"
+        string music_storage_path "sparse index"
+        string music_title "nullable"
+        string recitation_url "nullable"
+        string recitation_storage_path "sparse index"
+        string cover_image_url "nullable"
+        string cover_image_storage_path "nullable"
+        string origin_notes "default empty"
+        string origin_date "YYYY-MM-DD, nullable"
+        string origin_location "nullable"
+        string analysis "default empty"
+        string theme "default listening-room"
+        string visibility "public | unlisted | private"
+        number position "sort order"
+        date created_at
+        date updated_at
+    }
+
+    PieceNote {
+        string _id PK "UUID"
+        string piece_id FK "ref Piece, unique w/ user_id"
+        string user_id FK "ref User"
+        string body "default empty"
+        date created_at
+        date updated_at
+    }
+
+    PieceMarginalia {
+        string _id PK "UUID"
+        string piece_id FK "ref Piece"
+        string user_id FK "ref User"
+        number line_index "int >= 0, unique w/ piece+user"
+        string line_text "default empty"
+        string body "default empty"
+        date created_at
+        date updated_at
+    }
+```
+
+### API Route Overview
+
+| Prefix | Endpoints |
+| --- | --- |
+| `/api/health` | `GET /` |
+| `/api/auth` | `POST /register`, `GET /verify-email`, `POST /resend-verification`, `POST /login`, `GET /me`, `POST /forgot-password`, `POST /reset-password` |
+| `/api/profile` | `PATCH /me` (auth), `GET /:handle` |
+| `/api/users` | `GET /:username`, `GET /:username/pieces` |
+| `/api/pieces` | `GET /sequence`, `GET /discover`, `GET /filters`, `GET /mine`, `PATCH /reorder`, `POST /analysis/draft`, `GET /:pieceId`, `POST /`, `PATCH /:pieceId`, `DELETE /:pieceId`, `PATCH /:pieceId/analysis`, `POST /:pieceId/analysis/draft`, `PATCH /:pieceId/origin`, `POST /:pieceId/chat` |
+| `/api/pieces/:pieceId/notes` | `GET /`, `PUT /`, `DELETE /` (auth) |
+| `/api/pieces/:pieceId/marginalia` | `GET /`, `PUT /:lineIndex`, `DELETE /:lineIndex` (auth) |
+| `/api/notes` | `GET /` (auth, list current user's notes) |
+| `/api/uploads` | `POST /:bucket`, `DELETE /:bucket/*`, `DELETE /:bucket` (auth; buckets: `music`, `recitations`, `cover-art`, `avatars`) |
+| `/api/public` | `POST /chat` |
+
+---
+
+## Local Setup & Running
+
+### Prerequisites
+
+- Node.js 20+ and npm
+- Local MongoDB instance (or a MongoDB Atlas connection string)
+
+### 1. Install Dependencies & Configure Environment
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+npm install
+npm --prefix server install
+cp server/.env.example server/.env
+```
+
+Fill in `server/.env` (never commit it) and set `VITE_API_URL` in a root `.env` file if your backend runs on a different URL than `http://localhost:3000/api`.
+
+### 2. Run Both Servers
+
+Start the backend API and frontend dev server in two terminals:
+
+```sh
+# Terminal 1 — Express API (default http://localhost:3000)
+npm --prefix server run dev
+
+# Terminal 2 — TanStack Start / Vite frontend (default http://localhost:8081)
 npm run dev
 ```
+
+Other useful root scripts:
+
+```sh
+npm run build      # Production build (client + SSR)
+npm test           # Run Vitest unit & routing tests
+npm run lint       # Run ESLint
+```
+
+### Environment Variables
+
+**Backend (`server/.env.example`):**
+
+| Variable | Description |
+| --- | --- |
+| `PORT` | HTTP port for the Express server (default `3000`). |
+| `NODE_ENV` | Environment mode (`development` / `production`). |
+| `MONGODB_URI` | MongoDB connection URI (local or Atlas). |
+| `JWT_SECRET` | Secret used to sign and verify JWT access tokens. |
+| `JWT_EXPIRES_IN` | JWT expiration duration (e.g. `7d`). |
+| `CORS_ORIGIN` | Allowed frontend origin(s), comma-separated. |
+| `AI_API_KEY` | Optional. Enables reading companion chat and AI analysis drafting. |
+| `AI_BASE_URL` | Optional. OpenAI-compatible API base URL. |
+| `AI_MODEL` | Optional. Model name for AI chat and drafting. |
+| `EMAIL_WEBHOOK_URL` | Optional. Webhook endpoint for transactional verification/reset emails (logs to console if unset). |
+| `EMAIL_WEBHOOK_SECRET` | Optional. Shared secret included in webhook POST payloads. |
+| `FRONTEND_URL` | Frontend base URL used in verification and password reset email links. |
+
+**Frontend (root `.env` — no `.env.example` currently committed):**
+
+| Variable | Description |
+| --- | --- |
+| `VITE_API_URL` | Base URL for the Express API (defaults to `http://localhost:3000/api`). |
+
+---
+
+## Deployment & Notes
+
+- **Frontend:** Deployed on **Vercel** with `VITE_API_URL` pointing to the backend API URL.
+- **Backend:** Deployed on **Render** with `CORS_ORIGIN` and `FRONTEND_URL` set to the Vercel domain.
+- **Database:** Hosted on **MongoDB Atlas** via `MONGODB_URI`.
+- **Ephemeral Uploads Caveat:** Uploaded files (`music`, `recitations`, `cover-art`, `avatars`) are currently stored on the local filesystem under `server/uploads/`. On Render's free tier, the disk is **ephemeral**, meaning uploaded media files are wiped whenever the service restarts or redeploys.
+
+---
+
+## Future Enhancements
+
+- **Persistent Cloud Media Storage:** Migrate `multer` local disk storage (`server/uploads/`) to Cloudinary or S3-compatible object storage so uploaded audio, cover art, and avatars persist across redeploys.
+- **In-Reader UI for Marginalia & Origin Drawer:** Surface the existing backend endpoints for line-level annotations (`piece_marginalia`), origin/palimpsest notes (`origin_notes`, `origin_date`, `origin_location`), cover artwork uploads, and spoken recitation audio inside `PieceForm` and `/p/:pieceId`.
+- **Dual-Track Audio Mixing:** Add recitation playback alongside ambient score with smooth volume ducking.
+- **Broadsheet / Postcard Export:** Render a piece's title, excerpt, date, and cover artwork as a downloadable shareable image.
+- **OAuth Sign-In Providers:** Wire up the `google` / `lovable` provider fields already modeled in `User`.

@@ -78,9 +78,9 @@ function Studio() {
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {user ? (
+          {user?.username ? (
             <Button variant="outline" size="sm" asChild>
-              <Link to="/u/$username" params={{ username: user.username || user.id }}>
+              <Link to="/$username" params={{ username: user.username }}>
                 <ExternalLink className="h-3.5 w-3.5" /> view profile
               </Link>
             </Button>
