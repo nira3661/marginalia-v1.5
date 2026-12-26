@@ -38,6 +38,7 @@ Writing, saved excerpts, soundtrack pairings, and private reflections are usuall
   - **15 MB** per-audio-file stored limit, **9.5 GB** free-tier total quota guard (HTTP `507` with direct-link fallback), **SHA-256 deduplication** with safe reference-counted deletion, and **admin-only** storage warnings (Studio banner + webhook email alerts at 80% and 90%).
   - Zero-dependency AWS Signature V4 S3 helper supporting direct presigned `PUT` uploads to **Backblaze B2** or **Cloudflare R2** with automatic local disk fallback (`server/uploads/...`).
 - **Security & Hardening:** `helmet` (cross-origin resource policy for `/uploads`), `compression` (skipping streaming `/chat`), `express-rate-limit` (global, auth, chat, and upload limiters), and `multer@2`.
+- **Ambient Landing & Atmosphere:** Fullscreen-ready reading room with theme-matched particle canvases (`DataRain`, `AmbientDust`, `ProfileDust`), custom tailless SVG cursors, auto-hiding fullscreen scrollbars, and a pure-CSS animated hero wordmark (ink-settle entrance, drawn underline, slime glide with floating sine-wave letters, and rain-mote dissolve).
 - **7 Switchable Reading Themes:** *Alpine Frost*, *Dark Maroon*, *Listening Room*, *Aged Parchment*, *Rose Dusk*, *Indigo Twilight*, and *Muted Forest* — persisted in `localStorage` with session override support and theme-matched SVG cursors.
 
 ---
@@ -61,17 +62,20 @@ Writing, saved excerpts, soundtrack pairings, and private reflections are usuall
 flowchart LR
     Browser["Browser Client\n(React / TanStack Start on Vercel)"]
     API["Express API Server\n(Node.js on Render)"]
-    MW["Middlewares\n(CORS, JWT Auth, optionalAuth,\nexpress-validator, Error Handler)"]
-    Ctrl["Controllers\n(auth, profile, piece, note,\nmarginalia, upload, chat)"]
-    Uploads["Multer Local Disk Storage\nserver/uploads/{music,recitations,\ncover-art,avatars}/<userId>/"]
+    MW["Middlewares\n(helmet, compression, rate-limit,\nCORS, JWT Auth, optionalAuth,\nexpress-validator, Error Handler)"]
+    Ctrl["Controllers\n(auth, profile, piece, note,\nmarginalia, bookmark, upload, chat)"]
+    Uploads["Local Disk Storage\nserver/uploads/{music,recitations,\ncover-art,avatars}/<userId>/"]
+    S3["Optional S3-Compatible Bucket\n(Backblaze B2 / Cloudflare R2\nvia SigV4 presigned PUT)"]
     DB["MongoDB Atlas\n(Mongoose 8 Models)"]
     AI["Optional OpenAI-Compatible API\n(Chat & Analysis Draft)"]
-    Mail["Optional Email Webhook\n(Verify & Reset Links)"]
+    Mail["Optional Email Webhook\n(Verify, Reset & Admin Storage Alerts)"]
 
     Browser -->|"HTTPS REST / SSE\nAuthorization: Bearer JWT"| API
     Browser -.->|"GET /uploads/..."| Uploads
+    Browser -.->|"Direct presigned PUT / CDN GET"| S3
     API --> MW --> Ctrl
     Ctrl --> Uploads
+    Ctrl -.->|"If STORAGE_PROVIDER=s3"| S3
     Ctrl --> DB
     Ctrl -.->|"If AI_API_KEY set"| AI
     Ctrl -.->|"If EMAIL_WEBHOOK_URL set"| Mail
@@ -300,8 +304,9 @@ npm run lint       # Run ESLint
 
 ## Future Enhancements
 
-- **Persistent Cloud Media Storage:** Migrate `multer` local disk storage (`server/uploads/`) to Cloudinary or S3-compatible object storage so uploaded audio, cover art, and avatars persist across redeploys.
-- **In-Reader UI for Marginalia & Origin Drawer:** Surface the existing backend endpoints for line-level annotations (`piece_marginalia`), origin/palimpsest notes (`origin_notes`, `origin_date`, `origin_location`), cover artwork uploads, and spoken recitation audio inside `PieceForm` and `/p/:pieceId`.
+- **Activate Persistent Cloud Media Storage:** Enable the already-implemented Backblaze B2 or Cloudflare R2 integration by setting `STORAGE_PROVIDER=s3` and the `S3_*` variables in `server/.env` (and Render env vars).
+- **Automated Cold Backups:** Schedule periodic cold backups of MongoDB dumps and media files to Google Drive (e.g., via `rclone copy`).
+- **In-Reader UI for Origin Drawer & Extra Media:** Surface the existing backend endpoints for origin/palimpsest notes (`origin_notes`, `origin_date`, `origin_location`), cover artwork uploads, and spoken recitation audio inside `PieceForm` and `/p/:pieceId`.
 - **Dual-Track Audio Mixing:** Add recitation playback alongside ambient score with smooth volume ducking.
 - **Broadsheet / Postcard Export:** Render a piece's title, excerpt, date, and cover artwork as a downloadable shareable image.
 - **OAuth Sign-In Providers:** Wire up the `google` / `lovable` provider fields already modeled in `User`.
