@@ -37,13 +37,7 @@ function Landing() {
   const { theme, setGlobalTheme } = useTheme();
 
   return (
-    <div
-      className={cn(
-        "relative isolate flex min-h-[100dvh] flex-col justify-between transition-colors duration-500 md:h-[100dvh] md:overflow-hidden",
-        `theme-${theme}`,
-      )}
-      data-theme={theme}
-    >
+    <div className="relative isolate flex min-h-[100dvh] flex-col justify-between transition-colors duration-500 md:h-[100dvh] md:overflow-hidden">
       <DataRain />
       <div className="pointer-events-none absolute inset-0 vignette" />
 
@@ -54,7 +48,7 @@ function Landing() {
         </span>
         <div className="flex items-center gap-2">
           <FullscreenToggle />
-          <ThemeToggle current={theme} onSelect={setGlobalTheme} />
+          <ThemeToggle current={theme} onSelect={setGlobalTheme} iconOnly />
           <HeaderAccountMenu />
         </div>
       </header>

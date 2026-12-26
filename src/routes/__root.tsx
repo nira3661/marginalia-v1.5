@@ -110,15 +110,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
         <script
           dangerouslySetInnerHTML={{
             __html: `
               try {
+                var valid = ['alpine-frost','dark-maroon','listening-room','aged-parchment','indigo-twilight','muted-forest'];
                 var t = localStorage.getItem('marginalia:theme') || 'alpine-frost';
                 if (t === 'classic') t = 'alpine-frost';
+                if (valid.indexOf(t) === -1) t = 'alpine-frost';
                 document.documentElement.setAttribute('data-theme', t);
                 document.documentElement.classList.add('theme-' + t);
               } catch (e) {}

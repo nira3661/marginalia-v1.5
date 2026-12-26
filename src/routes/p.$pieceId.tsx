@@ -134,7 +134,7 @@ function Reader({ piece }: { piece: Piece }) {
   const isAuthor = !!user && user.id === piece.author_id;
   const [panel, setPanel] = useState<Panel>(null);
 
-  const { globalTheme, setGlobalTheme, setPageTheme, hasSessionOverride } = useTheme();
+  const { globalTheme, hydrated, setGlobalTheme, setPageTheme, hasSessionOverride } = useTheme();
 
   const [theme, setTheme] = useState<ReaderTheme>(() =>
     resolveInitialReadingTheme({
@@ -145,6 +145,7 @@ function Reader({ piece }: { piece: Piece }) {
   );
 
   useEffect(() => {
+    if (!hydrated) return;
     const resolved = resolveInitialReadingTheme({
       pieceTheme: piece.theme,
       globalTheme,
@@ -152,7 +153,7 @@ function Reader({ piece }: { piece: Piece }) {
     });
     setTheme(resolved);
     setPageTheme(resolved);
-  }, [piece.id, piece.theme, globalTheme, hasSessionOverride, setPageTheme]);
+  }, [hydrated, piece.id, piece.theme, globalTheme, hasSessionOverride, setPageTheme]);
 
   function handleThemeSelect(selected: ReaderTheme) {
     setTheme(selected);
@@ -245,7 +246,7 @@ function Reader({ piece }: { piece: Piece }) {
   const otherCollection: Collection = piece.collection === "own" ? "loved" : "own";
 
   return (
-    <div className={cn("relative min-h-screen transition-colors duration-500", `theme-${theme}`)} data-theme={theme}>
+    <div className="relative min-h-screen transition-colors duration-500">
       <div className="pointer-events-none fixed inset-0 z-35 vignette" />
 
       {/* top bar */}

@@ -162,13 +162,7 @@ function PublicWriterProfilePage() {
   const joinLabel = formatJoinDate(profile?.createdAt);
 
   return (
-    <div
-      className={cn(
-        "relative flex min-h-screen flex-col overflow-x-hidden transition-colors duration-500",
-        `theme-${theme}`,
-      )}
-      data-theme={theme}
-    >
+    <div className="relative flex min-h-screen flex-col overflow-x-hidden transition-colors duration-500">
       <div className="pointer-events-none fixed inset-0 vignette" />
 
       {/* Top header bar */}

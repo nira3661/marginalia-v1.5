@@ -81,12 +81,6 @@ export function HeaderAccountMenu({ className }: HeaderAccountMenuProps) {
           </DropdownMenuLabel>
           <DropdownMenuSeparator className="my-1 bg-border/70" />
           <DropdownMenuItem asChild className="rounded-xl px-2.5 py-2 text-xs">
-            <Link to="/studio" className="flex items-center gap-2.5">
-              <PenLine className="h-3.5 w-3.5 text-muted-foreground" />
-              <span>My Studio</span>
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild className="rounded-xl px-2.5 py-2 text-xs">
             <Link to="/studio/profile" className="flex items-center gap-2.5">
               <UserCog className="h-3.5 w-3.5 text-muted-foreground" />
               <span>Edit profile</span>

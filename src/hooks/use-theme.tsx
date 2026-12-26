@@ -89,6 +89,7 @@ export function resolveInitialReadingTheme({
 interface ThemeContextValue {
   theme: LandingTheme;
   globalTheme: LandingTheme;
+  hydrated: boolean;
   setGlobalTheme: (theme: LandingTheme) => void;
   setPageTheme: (theme: LandingTheme) => void;
   hasSessionOverride: boolean;
@@ -97,15 +98,28 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [globalTheme, setGlobalThemeState] = useState<LandingTheme>(() => getSavedGlobalTheme());
+  // Start with the SSR default on both server and initial client render to avoid hydration mismatch.
+  // The inline <head> script already paints the saved theme on <html> before frame 0.
+  const [globalTheme, setGlobalThemeState] = useState<LandingTheme>(DEFAULT_GLOBAL_THEME);
   const [pageTheme, setPageThemeState] = useState<LandingTheme | null>(null);
-  const [hasSessionOverride, setSessionOverrideState] = useState<boolean>(() => getSessionOverride());
+  const [hasSessionOverride, setSessionOverrideState] = useState<boolean>(false);
+  const [hydrated, setHydrated] = useState<boolean>(false);
 
   const activeTheme = pageTheme ?? globalTheme;
 
+  // Read persisted theme prefs once on mount without overwriting <html> with the SSR default.
   useEffect(() => {
+    const saved = getSavedGlobalTheme();
+    const override = getSessionOverride();
+    setGlobalThemeState(saved);
+    setSessionOverrideState(override);
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
     applyThemeToDom(activeTheme);
-  }, [activeTheme]);
+  }, [activeTheme, hydrated]);
 
   function setGlobalTheme(newTheme: LandingTheme) {
     setGlobalThemeState(newTheme);
@@ -113,6 +127,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     saveGlobalTheme(newTheme);
     setSessionOverride(true);
     setSessionOverrideState(true);
+    setHydrated(true);
     applyThemeToDom(newTheme);
   }
 
@@ -126,6 +141,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       value={{
         theme: activeTheme,
         globalTheme,
+        hydrated,
         setGlobalTheme,
         setPageTheme,
         hasSessionOverride,
