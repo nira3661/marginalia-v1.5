@@ -2,7 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowRight, Shuffle, ListOrdered } from "lucide-react";
 
+import { DataRain } from "@/components/DataRain";
 import { Wordmark } from "@/components/Wordmark";
+import { FullscreenToggle } from "@/components/FullscreenToggle";
 import { ThemeToggle } from "@/components/reader/ThemeToggle";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
@@ -38,11 +40,12 @@ function Landing() {
   return (
     <div
       className={cn(
-        "relative flex min-h-[100dvh] flex-col justify-between transition-colors duration-500 md:h-[100dvh] md:overflow-hidden",
+        "relative isolate flex min-h-[100dvh] flex-col justify-between transition-colors duration-500 md:h-[100dvh] md:overflow-hidden",
         `theme-${theme}`,
       )}
       data-theme={theme}
     >
+      <DataRain />
       <div className="pointer-events-none absolute inset-0 vignette" />
 
       {/* top bar */}
@@ -50,7 +53,10 @@ function Landing() {
         <span className="text-[11px] tracking-[0.25em] text-muted-foreground uppercase font-mono">
           reading room
         </span>
-        <ThemeToggle current={theme} onSelect={setGlobalTheme} />
+        <div className="flex items-center gap-2">
+          <FullscreenToggle />
+          <ThemeToggle current={theme} onSelect={setGlobalTheme} />
+        </div>
       </header>
 
       <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 py-4 text-center">

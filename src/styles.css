@@ -163,7 +163,22 @@
 .bg-palette-forest { background-color: #141C16; }
 .bg-palette-frost { background-color: #F2F4F7; }
 
-/* Vignette overlay - strictly exclusive to Alpine Frost */
+/* Subtle wordmark accent: keeps dark themes untouched while gently deepening light themes */
+.wordmark-accent {
+  color: var(--accent);
+}
+
+[data-theme="alpine-frost"] .wordmark-accent,
+[data-theme="classic"] .wordmark-accent,
+:root:not([data-theme]) .wordmark-accent,
+.theme-alpine-frost .wordmark-accent,
+.theme-classic .wordmark-accent,
+[data-theme="aged-parchment"] .wordmark-accent,
+.theme-aged-parchment .wordmark-accent {
+  color: color-mix(in oklch, var(--accent) 78%, var(--foreground) 22%);
+}
+
+/* Vignette overlay - theme-matched circular perimeter deepening across all themes */
 .vignette {
   opacity: 0;
   pointer-events: none;
@@ -180,19 +195,34 @@
   opacity: 1;
 }
 
-/* Ensure all other themes remain completely clean with zero shadow overlay */
-[data-theme="dark-maroon"] .vignette,
-[data-theme="listening-room"] .vignette,
 [data-theme="aged-parchment"] .vignette,
+.theme-aged-parchment .vignette {
+  background: radial-gradient(circle at center, transparent 30%, oklch(0.26 0.035 58 / 15%) 62%, oklch(0.19 0.04 52 / 38%) 100%);
+  opacity: 1;
+}
+
+[data-theme="dark-maroon"] .vignette,
+.theme-dark-maroon .vignette {
+  background: radial-gradient(circle at center, transparent 30%, oklch(0.09 0.042 15 / 32%) 62%, oklch(0.05 0.038 15 / 66%) 100%);
+  opacity: 1;
+}
+
+[data-theme="listening-room"] .vignette,
+.theme-listening-room .vignette {
+  background: radial-gradient(circle at center, transparent 30%, oklch(0.06 0.01 60 / 34%) 62%, oklch(0.02 0.008 60 / 68%) 100%);
+  opacity: 1;
+}
+
 [data-theme="indigo-twilight"] .vignette,
+.theme-indigo-twilight .vignette {
+  background: radial-gradient(circle at center, transparent 30%, oklch(0.07 0.032 260 / 34%) 62%, oklch(0.03 0.028 260 / 68%) 100%);
+  opacity: 1;
+}
+
 [data-theme="muted-forest"] .vignette,
-.theme-dark-maroon .vignette,
-.theme-listening-room .vignette,
-.theme-aged-parchment .vignette,
-.theme-indigo-twilight .vignette,
 .theme-muted-forest .vignette {
-  opacity: 0 !important;
-  background: none !important;
+  background: radial-gradient(circle at center, transparent 30%, oklch(0.08 0.024 150 / 34%) 62%, oklch(0.04 0.022 150 / 68%) 100%);
+  opacity: 1;
 }
 
 /* Alpine Frost theme (Cool mist paper with soft shadowy perimeter) */
@@ -376,5 +406,51 @@
 
   ::-webkit-scrollbar-corner {
     background: transparent;
+  }
+}
+
+/* Tailless theme-aware SVG cursors — desktop / fine-pointer devices only */
+@media (pointer: fine) and (hover: hover) {
+  html,
+  body {
+    cursor: var(--cursor-default, default);
+  }
+
+  a[href],
+  a[href] *,
+  button:not(:disabled),
+  button:not(:disabled) *,
+  [role="button"]:not([aria-disabled="true"]),
+  [role="button"]:not([aria-disabled="true"]) *,
+  input[type="submit"]:not(:disabled),
+  input[type="button"]:not(:disabled),
+  input[type="reset"]:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  select:not(:disabled),
+  summary,
+  label[for],
+  .cursor-pointer {
+    cursor: var(--cursor-pointer, pointer);
+  }
+
+  input:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+  textarea,
+  [contenteditable="true"],
+  [contenteditable=""],
+  article p,
+  blockquote,
+  pre,
+  code,
+  .cursor-text {
+    cursor: text;
+  }
+
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  textarea:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
   }
 }

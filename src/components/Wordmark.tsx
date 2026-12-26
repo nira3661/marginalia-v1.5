@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import { SITE_NAME } from "@/lib/pieces";
 
-const tones = ["text-accent", "text-paper", "text-primary", "text-paper", "text-accent", "text-primary"];
+const tones = ["wordmark-accent", "text-paper", "text-primary", "text-paper", "wordmark-accent", "text-primary"];
 
 /** Hand-painted multicolour wordmark, one colour per letter. */
 export function Wordmark({ className }: { className?: string }) {
