@@ -31,7 +31,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Landing() {
-  const { user, isWriter } = useAuth();
+  const { user, signOut } = useAuth();
   const [order, setOrder] = useState<ReadingOrder>("linear");
   const { theme, setGlobalTheme } = useTheme();
 
@@ -108,12 +108,15 @@ function Landing() {
 
       <footer className="relative z-10 flex items-center justify-between px-6 py-5 text-[11px] text-muted-foreground">
         <span>© Marginalia — a shared archive</span>
-        {user && isWriter ? (
-          <Link to="/studio" className="hover:text-primary">
-            My Studio →
-          </Link>
-        ) : user ? (
-          <span>signed in — your notes are kept</span>
+        {user ? (
+          <div className="flex items-center gap-4">
+            <Link to="/studio" className="hover:text-primary">
+              My Studio
+            </Link>
+            <button type="button" onClick={signOut} className="hover:text-primary">
+              sign out
+            </button>
+          </div>
         ) : (
           <Link to="/auth" className="hover:text-primary">
             sign in
