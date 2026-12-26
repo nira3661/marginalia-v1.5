@@ -206,21 +206,21 @@
 .wordmark-letter--hero {
   transform-origin: center bottom;
   animation:
-    wordmark-settle 0.62s cubic-bezier(0.22, 1, 0.36, 1) calc(1.7s + var(--i, 0) * 40ms) backwards,
-    wordmark-slime-wave 1.3s linear calc(2.85s + var(--i, 0) * 0.36s) 1;
+    wordmark-settle 0.62s cubic-bezier(0.22, 1, 0.36, 1) calc(0.7s + var(--i, 0) * 40ms) backwards,
+    wordmark-slime-wave 1.3s linear calc(1.85s + var(--i, 0) * 0.36s) 1;
 }
 
 .wordmark-flourish-path {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   animation:
-    wordmark-draw 0.95s cubic-bezier(0.42, 0, 0.2, 1) 2.15s forwards,
-    wordmark-undraw 1.2s cubic-bezier(0.4, 0, 0.2, 1) 6.9s forwards;
+    wordmark-draw 0.95s cubic-bezier(0.42, 0, 0.2, 1) 1.15s forwards,
+    wordmark-undraw 1.2s cubic-bezier(0.4, 0, 0.2, 1) 5.9s forwards;
 }
 
 .wordmark-slime-track {
   opacity: 0;
-  animation: wordmark-slime-appear 0.35s ease 3.05s forwards;
+  animation: wordmark-slime-appear 0.35s ease 2.05s forwards;
 }
 
 .wordmark-slime {
@@ -230,9 +230,9 @@
   filter: drop-shadow(0 0 5px color-mix(in oklch, var(--primary) 62%, transparent));
   /* 1. Glide across line (3.6s) → 2. Pause & softly dissolve into glowing rain motes */
   animation:
-    wordmark-slime-crawl-path 3.6s linear 3.15s forwards,
-    wordmark-slime-squish 0.9s ease-in-out 3.15s 4,
-    wordmark-slime-dissolve 1.0s ease-in-out 6.9s forwards;
+    wordmark-slime-crawl-path 3.6s linear 2.15s forwards,
+    wordmark-slime-squish 0.9s ease-in-out 2.15s 4,
+    wordmark-slime-dissolve 1.0s ease-in-out 5.9s forwards;
 }
 
 .wordmark-slime-motes {
@@ -257,35 +257,35 @@
   left: 2px;
   width: 2px;
   height: 7px;
-  animation: wordmark-mote-drift-1 2.2s cubic-bezier(0.35, 0, 0.7, 1) 7.0s forwards;
+  animation: wordmark-mote-drift-1 2.2s cubic-bezier(0.35, 0, 0.7, 1) 6.0s forwards;
 }
 
 .wordmark-slime-mote--2 {
   left: 8px;
   width: 2.5px;
   height: 10px;
-  animation: wordmark-mote-drift-2 2.5s cubic-bezier(0.35, 0, 0.7, 1) 7.08s forwards;
+  animation: wordmark-mote-drift-2 2.5s cubic-bezier(0.35, 0, 0.7, 1) 6.08s forwards;
 }
 
 .wordmark-slime-mote--3 {
   left: 14px;
   width: 2px;
   height: 8px;
-  animation: wordmark-mote-drift-3 2.0s cubic-bezier(0.35, 0, 0.7, 1) 7.14s forwards;
+  animation: wordmark-mote-drift-3 2.0s cubic-bezier(0.35, 0, 0.7, 1) 6.14s forwards;
 }
 
 .wordmark-slime-mote--4 {
   left: 19px;
   width: 1.5px;
   height: 6px;
-  animation: wordmark-mote-drift-4 2.4s cubic-bezier(0.35, 0, 0.7, 1) 7.2s forwards;
+  animation: wordmark-mote-drift-4 2.4s cubic-bezier(0.35, 0, 0.7, 1) 6.2s forwards;
 }
 
 .wordmark-slime-mote--5 {
   left: 11px;
   width: 3px;
   height: 3px;
-  animation: wordmark-mote-drift-5 1.9s ease-out 7.05s forwards;
+  animation: wordmark-mote-drift-5 1.9s ease-out 6.05s forwards;
 }
 
 .wordmark-slime-body {
@@ -313,7 +313,7 @@
 .wordmark-slime-drop {
   transform-box: fill-box;
   transform-origin: center;
-  animation: wordmark-slime-tail-lag 0.9s ease-in-out 3.15s 4;
+  animation: wordmark-slime-tail-lag 0.9s ease-in-out 2.15s 4;
 }
 
 @keyframes wordmark-slime-appear {
