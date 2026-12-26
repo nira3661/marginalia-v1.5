@@ -25,7 +25,7 @@ export const deleteUploadBodyValidation = [
 ];
 
 /**
- * Multer middleware dispatcher selecting the right bucket uploader (music, recitations, cover-art).
+ * Multer middleware dispatcher selecting the right bucket uploader (music, recitations, cover-art, avatars).
  */
 export function runBucketUpload(req, res, next) {
   const { bucket } = req.params;

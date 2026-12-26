@@ -39,6 +39,7 @@ app.use((req, res, next) => {
 //   /uploads/music/<userId>/<file>
 //   /uploads/recitations/<userId>/<file>
 //   /uploads/cover-art/<userId>/<file>
+//   /uploads/avatars/<userId>/<file>
 app.use("/uploads", express.static(UPLOADS_ROOT));
 
 // API routes

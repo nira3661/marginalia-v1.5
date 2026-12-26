@@ -17,9 +17,11 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as PPieceIdRouteImport } from './routes/p.$pieceId'
 import { Route as ReadCollectionRouteImport } from './routes/read.$collection'
+import { Route as UUsernameRouteImport } from './routes/u.$username'
 import { Route as AuthenticatedStudioIndexRouteImport } from './routes/_authenticated/studio.index'
 import { Route as AuthenticatedStudioPieceIdRouteImport } from './routes/_authenticated/studio.$pieceId'
 import { Route as AuthenticatedStudioNewRouteImport } from './routes/_authenticated/studio.new'
+import { Route as AuthenticatedStudioProfileRouteImport } from './routes/_authenticated/studio.profile'
 import { Route as ApiPublicChatRouteImport } from './routes/api/public/chat'
 
 const IndexRoute = IndexRouteImport.update({
@@ -61,6 +63,11 @@ const ReadCollectionRoute = ReadCollectionRouteImport.update({
   path: '/read/$collection',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UUsernameRoute = UUsernameRouteImport.update({
+  id: '/u/$username',
+  path: '/u/$username',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedStudioIndexRoute =
   AuthenticatedStudioIndexRouteImport.update({
     id: '/studio/',
@@ -78,6 +85,12 @@ const AuthenticatedStudioNewRoute = AuthenticatedStudioNewRouteImport.update({
   path: '/studio/new',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedStudioProfileRoute =
+  AuthenticatedStudioProfileRouteImport.update({
+    id: '/studio/profile',
+    path: '/studio/profile',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicChatRoute = ApiPublicChatRouteImport.update({
   id: '/api/public/chat',
   path: '/api/public/chat',
@@ -92,8 +105,10 @@ export interface FileRoutesByFullPath {
   '/verify-email': typeof VerifyEmailRoute
   '/p/$pieceId': typeof PPieceIdRoute
   '/read/$collection': typeof ReadCollectionRoute
+  '/u/$username': typeof UUsernameRoute
   '/studio/$pieceId': typeof AuthenticatedStudioPieceIdRoute
   '/studio/new': typeof AuthenticatedStudioNewRoute
+  '/studio/profile': typeof AuthenticatedStudioProfileRoute
   '/api/public/chat': typeof ApiPublicChatRoute
   '/studio/': typeof AuthenticatedStudioIndexRoute
 }
@@ -105,8 +120,10 @@ export interface FileRoutesByTo {
   '/verify-email': typeof VerifyEmailRoute
   '/p/$pieceId': typeof PPieceIdRoute
   '/read/$collection': typeof ReadCollectionRoute
+  '/u/$username': typeof UUsernameRoute
   '/studio/$pieceId': typeof AuthenticatedStudioPieceIdRoute
   '/studio/new': typeof AuthenticatedStudioNewRoute
+  '/studio/profile': typeof AuthenticatedStudioProfileRoute
   '/api/public/chat': typeof ApiPublicChatRoute
   '/studio': typeof AuthenticatedStudioIndexRoute
 }
@@ -120,8 +137,10 @@ export interface FileRoutesById {
   '/verify-email': typeof VerifyEmailRoute
   '/p/$pieceId': typeof PPieceIdRoute
   '/read/$collection': typeof ReadCollectionRoute
+  '/u/$username': typeof UUsernameRoute
   '/_authenticated/studio/$pieceId': typeof AuthenticatedStudioPieceIdRoute
   '/_authenticated/studio/new': typeof AuthenticatedStudioNewRoute
+  '/_authenticated/studio/profile': typeof AuthenticatedStudioProfileRoute
   '/api/public/chat': typeof ApiPublicChatRoute
   '/_authenticated/studio/': typeof AuthenticatedStudioIndexRoute
 }
@@ -135,8 +154,10 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/p/$pieceId'
     | '/read/$collection'
+    | '/u/$username'
     | '/studio/$pieceId'
     | '/studio/new'
+    | '/studio/profile'
     | '/api/public/chat'
     | '/studio/'
   fileRoutesByTo: FileRoutesByTo
@@ -148,8 +169,10 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/p/$pieceId'
     | '/read/$collection'
+    | '/u/$username'
     | '/studio/$pieceId'
     | '/studio/new'
+    | '/studio/profile'
     | '/api/public/chat'
     | '/studio'
   id:
@@ -162,8 +185,10 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/p/$pieceId'
     | '/read/$collection'
+    | '/u/$username'
     | '/_authenticated/studio/$pieceId'
     | '/_authenticated/studio/new'
+    | '/_authenticated/studio/profile'
     | '/api/public/chat'
     | '/_authenticated/studio/'
   fileRoutesById: FileRoutesById
@@ -177,6 +202,7 @@ export interface RootRouteChildren {
   VerifyEmailRoute: typeof VerifyEmailRoute
   PPieceIdRoute: typeof PPieceIdRoute
   ReadCollectionRoute: typeof ReadCollectionRoute
+  UUsernameRoute: typeof UUsernameRoute
   ApiPublicChatRoute: typeof ApiPublicChatRoute
 }
 
@@ -238,6 +264,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReadCollectionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/u/$username': {
+      id: '/u/$username'
+      path: '/u/$username'
+      fullPath: '/u/$username'
+      preLoaderRoute: typeof UUsernameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/studio/': {
       id: '/_authenticated/studio/'
       path: '/studio'
@@ -259,6 +292,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStudioNewRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/studio/profile': {
+      id: '/_authenticated/studio/profile'
+      path: '/studio/profile'
+      fullPath: '/studio/profile'
+      preLoaderRoute: typeof AuthenticatedStudioProfileRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/chat': {
       id: '/api/public/chat'
       path: '/api/public/chat'
@@ -272,12 +312,14 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedStudioPieceIdRoute: typeof AuthenticatedStudioPieceIdRoute
   AuthenticatedStudioNewRoute: typeof AuthenticatedStudioNewRoute
+  AuthenticatedStudioProfileRoute: typeof AuthenticatedStudioProfileRoute
   AuthenticatedStudioIndexRoute: typeof AuthenticatedStudioIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedStudioPieceIdRoute: AuthenticatedStudioPieceIdRoute,
   AuthenticatedStudioNewRoute: AuthenticatedStudioNewRoute,
+  AuthenticatedStudioProfileRoute: AuthenticatedStudioProfileRoute,
   AuthenticatedStudioIndexRoute: AuthenticatedStudioIndexRoute,
 }
 
@@ -293,6 +335,7 @@ const rootRouteChildren: RootRouteChildren = {
   VerifyEmailRoute: VerifyEmailRoute,
   PPieceIdRoute: PPieceIdRoute,
   ReadCollectionRoute: ReadCollectionRoute,
+  UUsernameRoute: UUsernameRoute,
   ApiPublicChatRoute: ApiPublicChatRoute,
 }
 export const routeTree = rootRouteImport

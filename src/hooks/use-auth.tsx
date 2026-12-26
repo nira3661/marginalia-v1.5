@@ -19,9 +19,20 @@ export function takeReturnPath(): string | null {
   return value && value.startsWith("/") && !value.startsWith("//") ? value : null;
 }
 
+export type ProfileLink = {
+  label: string;
+  url: string;
+};
+
 export type AuthUser = {
   id: string;
   email: string;
+  username?: string | null;
+  displayName?: string;
+  bio?: string;
+  avatarUrl?: string;
+  avatarStoragePath?: string;
+  links?: ProfileLink[];
   isVerified?: boolean;
   email_verified_at?: string | null;
   providers?: string[];
@@ -53,6 +64,7 @@ type AuthState = {
   signUp: (email: string, password: string) => Promise<RegisterResponse>;
   signOut: () => void;
   refreshAuth: () => Promise<void>;
+  updateUser: (nextUser: AuthUser) => void;
 };
 
 const AuthContext = createContext<AuthState>({
@@ -69,6 +81,7 @@ const AuthContext = createContext<AuthState>({
   },
   signOut: () => {},
   refreshAuth: async () => {},
+  updateUser: () => {},
 });
 
 /** Single JWT auth state manager for the whole app. */
@@ -141,6 +154,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear();
   }, [applySession, router, queryClient]);
 
+  const updateUser = useCallback((nextUser: AuthUser) => {
+    setUser(nextUser);
+  }, []);
+
   const value: AuthState = {
     user,
     loading,
@@ -151,6 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signUp,
     signOut,
     refreshAuth,
+    updateUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -110,6 +110,9 @@ function Landing() {
         <span>© Marginalia — a shared archive</span>
         {user ? (
           <div className="flex items-center gap-4">
+            <Link to="/studio/profile" className="hover:text-primary">
+              Edit profile
+            </Link>
             <Link to="/studio" className="hover:text-primary">
               My Studio
             </Link>

@@ -15,7 +15,7 @@ export const PIECE_THEMES = [
   "muted-forest",
 ];
 
-export const STORAGE_BUCKETS = ["music", "recitations", "cover-art"];
+export const STORAGE_BUCKETS = ["music", "recitations", "cover-art", "avatars"];
 
 export const AUTH_PROVIDERS = ["email", "google", "lovable"];
 

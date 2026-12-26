@@ -3,6 +3,24 @@ import mongoose from "mongoose";
 import { AUTH_PROVIDERS } from "./constants.js";
 import { UserRole } from "./UserRole.js";
 
+const profileLinkSchema = new mongoose.Schema(
+  {
+    label: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 50,
+    },
+    url: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 500,
+    },
+  },
+  { _id: false },
+);
+
 const userSchema = new mongoose.Schema(
   {
     _id: { type: String, default: () => randomUUID() },
@@ -12,6 +30,41 @@ const userSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
+    },
+    username: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      match: [
+        /^[a-z0-9_-]{3,30}$/,
+        "Username must be 3-30 characters and contain only letters, numbers, hyphens, or underscores",
+      ],
+    },
+    displayName: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 80,
+    },
+    bio: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 1000,
+    },
+    avatarUrl: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    avatarStoragePath: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    links: {
+      type: [profileLinkSchema],
+      default: [],
     },
     password_hash: {
       type: String,
@@ -86,6 +139,8 @@ const userSchema = new mongoose.Schema(
     },
   },
 );
+
+userSchema.index({ username: 1 }, { unique: true, sparse: true });
 
 // Cascade delete user_roles when a user is deleted (mirrors ON DELETE CASCADE).
 async function cascadeDeleteUser(doc) {

@@ -8,6 +8,15 @@ import { getBucketDir } from "../utils/files.js";
 // Mirrors limits from src/lib/music.ts
 export const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
 export const MAX_COVER_BYTES = 10 * 1024 * 1024;
+export const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+
+const ALLOWED_AVATAR_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+]);
 
 const BUCKET_RULES = {
   music: {
@@ -27,6 +36,12 @@ const BUCKET_RULES = {
     mimePrefix: "image/",
     defaultExt: "jpg",
     errorMessage: "Only image files are allowed for cover artwork.",
+  },
+  avatars: {
+    maxBytes: MAX_AVATAR_BYTES,
+    allowedMimeTypes: ALLOWED_AVATAR_MIME_TYPES,
+    defaultExt: "jpg",
+    errorMessage: "Only JPEG, PNG, WebP, GIF, or AVIF image files are allowed for avatars.",
   },
 };
 
@@ -61,7 +76,16 @@ export function createMediaUpload(bucket) {
   });
 
   const fileFilter = (_req, file, cb) => {
-    if (!file.mimetype || !file.mimetype.startsWith(rule.mimePrefix)) {
+    if (!file.mimetype) {
+      return cb(new AppError(rule.errorMessage, 400));
+    }
+    if (rule.allowedMimeTypes) {
+      if (!rule.allowedMimeTypes.has(file.mimetype.toLowerCase())) {
+        return cb(new AppError(rule.errorMessage, 400));
+      }
+      return cb(null, true);
+    }
+    if (!file.mimetype.startsWith(rule.mimePrefix)) {
       return cb(new AppError(rule.errorMessage, 400));
     }
     return cb(null, true);

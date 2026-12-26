@@ -30,10 +30,16 @@ function getFrontendUrl() {
   return (process.env.FRONTEND_URL || "http://localhost:8081").replace(/\/+$/, "");
 }
 
-function serializeUser(user) {
+export function serializeUser(user) {
   const obj = user.toJSON();
   return {
     ...obj,
+    username: obj.username ?? null,
+    displayName: obj.displayName ?? "",
+    bio: obj.bio ?? "",
+    avatarUrl: obj.avatarUrl ?? "",
+    avatarStoragePath: obj.avatarStoragePath ?? "",
+    links: Array.isArray(obj.links) ? obj.links : [],
     isVerified: Boolean(obj.isVerified),
   };
 }

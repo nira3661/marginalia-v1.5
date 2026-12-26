@@ -3,7 +3,7 @@ import { apiFetch } from "./api";
 export type AppRole = "admin" | "writer";
 export type Collection = "own" | "loved";
 export type Visibility = "public" | "unlisted" | "private";
-export type StorageBucket = "music" | "recitations" | "cover-art";
+export type StorageBucket = "music" | "recitations" | "cover-art" | "avatars";
 
 export type Piece = {
   id: string;

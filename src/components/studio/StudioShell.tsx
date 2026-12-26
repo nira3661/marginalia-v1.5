@@ -21,6 +21,7 @@ export function StudioShell({ children, title }: { children: ReactNode; title: s
         <div className="flex items-center gap-4">
           <Link to="/" aria-label="Home"><Wordmark className="text-2xl" /></Link>
           <Link to="/studio" className="text-xs text-muted-foreground hover:text-foreground">My Studio</Link>
+          <Link to="/studio/profile" className="text-xs text-muted-foreground hover:text-foreground">Edit profile</Link>
         </div>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <span className="hidden sm:inline">{user?.email}</span>
