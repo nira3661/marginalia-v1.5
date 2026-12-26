@@ -129,7 +129,7 @@ function Reader({ piece }: { piece: Piece }) {
   const order: ReadingOrder = search.order ?? "linear";
   const navigate = useNavigate();
   const router = useRouter();
-  const { user, loading, isWriter } = useAuth();
+  const { user, loading } = useAuth();
   const isAuthor = !!user && user.id === piece.author_id;
   const [panel, setPanel] = useState<Panel>(null);
 
@@ -281,7 +281,7 @@ function Reader({ piece }: { piece: Piece }) {
             {order === "linear" ? <ListOrdered className="h-3.5 w-3.5" /> : <Shuffle className="h-3.5 w-3.5" />}
             {order === "linear" ? "in order" : "shuffle"}
           </Link>
-          {isWriter && isAuthor ? (
+          {isAuthor ? (
             <Link
               to="/studio/$pieceId"
               params={{ pieceId: piece.id }}

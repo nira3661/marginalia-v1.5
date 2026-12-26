@@ -78,7 +78,7 @@ function CommunityFeedPage() {
 function CommunityFeed({ collection }: { collection: Collection }) {
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const { user, isWriter } = useAuth();
+  const { user } = useAuth();
   const { theme, setGlobalTheme } = useTheme();
   const [shuffleSeed, setShuffleSeed] = useState(0);
 
@@ -196,21 +196,21 @@ function CommunityFeed({ collection }: { collection: Collection }) {
 
         <div className="flex items-center gap-2 text-xs">
           <ThemeToggle current={theme} onSelect={setGlobalTheme} />
-          {user && isWriter ? (
+          {user ? (
             <Link
               to="/studio"
               className="rounded-full border border-border px-3 py-1.5 text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
             >
               My Studio
             </Link>
-          ) : !user ? (
+          ) : (
             <Link
               to="/auth"
               className="rounded-full border border-border px-3 py-1.5 text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
             >
               sign in
             </Link>
-          ) : null}
+          )}
         </div>
       </header>
 
@@ -420,7 +420,7 @@ function CommunityFeed({ collection }: { collection: Collection }) {
                   >
                     clear filters
                   </button>
-                ) : isWriter ? (
+                ) : user ? (
                   <Link
                     to="/studio/new"
                     search={{ collection }}

@@ -1,7 +1,7 @@
-import crypto from "node:crypto";
+import crypto, { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { body, query } from "express-validator";
-import { User } from "../models/index.js";
+import { User, UserRole } from "../models/index.js";
 import { AppError } from "../utils/AppError.js";
 import { assignFirstOwner } from "../utils/firstOwner.js";
 import { signAuthToken } from "../utils/jwt.js";
@@ -160,6 +160,20 @@ export async function register(req, res, next) {
     });
 
     await assignFirstOwner(user._id);
+    // Ensure every newly registered user receives the "writer" role so they have their own Studio.
+    // "admin" remains assigned strictly to the first registered user via assignFirstOwner.
+    await UserRole.updateOne(
+      { user_id: user._id, role: "writer" },
+      {
+        $setOnInsert: {
+          _id: randomUUID(),
+          user_id: user._id,
+          role: "writer",
+          created_at: new Date(),
+        },
+      },
+      { upsert: true },
+    );
     const roles = await getUserRoles(user._id);
 
     const verifyUrl = `${getFrontendUrl()}/verify-email?token=${encodeURIComponent(rawVerificationToken)}`;

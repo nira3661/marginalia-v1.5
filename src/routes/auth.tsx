@@ -37,7 +37,7 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
-  const { user, loading, isWriter, signIn, signUp } = useAuth();
+  const { user, loading, signIn, signUp } = useAuth();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -54,8 +54,8 @@ function AuthPage() {
     if (loading || !user) return;
     const back = takeReturnPath();
     if (back) navigate({ href: back, replace: true });
-    else navigate({ to: isWriter ? "/studio" : "/", replace: true });
-  }, [loading, user, isWriter, navigate]);
+    else navigate({ to: "/studio", replace: true });
+  }, [loading, user, navigate]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;

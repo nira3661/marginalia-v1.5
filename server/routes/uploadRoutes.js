@@ -6,13 +6,13 @@ import {
   handleUpload,
   runBucketUpload,
 } from "../controllers/uploadController.js";
-import { authenticate, requireRole } from "../middlewares/auth.js";
+import { authenticate } from "../middlewares/auth.js";
 import { validate } from "../middlewares/validate.js";
 
 const router = Router();
 
-// All upload/delete operations require authenticated writer role (mirrors storage.objects RLS).
-router.use(authenticate, requireRole("writer"));
+// All upload/delete operations require authentication and enforce per-user ownership in uploadController.
+router.use(authenticate);
 
 router.post("/:bucket", bucketParamValidation, validate, runBucketUpload, handleUpload);
 router.delete("/:bucket/*", bucketParamValidation, validate, handleDeleteUpload);

@@ -28,7 +28,7 @@ import {
   updatePieceOrigin,
   updatePieceValidation,
 } from "../controllers/pieceController.js";
-import { authenticate, optionalAuth, requireRole } from "../middlewares/auth.js";
+import { authenticate, optionalAuth } from "../middlewares/auth.js";
 import { validate } from "../middlewares/validate.js";
 import marginaliaRoutes from "./marginaliaRoutes.js";
 import { pieceNoteRouter } from "./noteRoutes.js";
@@ -43,7 +43,6 @@ router.get("/mine", authenticate, mineValidation, validate, getMyPieces);
 router.patch(
   "/reorder",
   authenticate,
-  requireRole("writer"),
   reorderPiecesValidation,
   validate,
   reorderPieces,
@@ -51,7 +50,6 @@ router.patch(
 router.post(
   "/analysis/draft",
   authenticate,
-  requireRole("writer"),
   draftAnalysisValidation,
   validate,
   draftAnalysis,
@@ -62,7 +60,6 @@ router.get("/:pieceId", optionalAuth, pieceIdValidation, validate, getPieceById)
 router.post(
   "/",
   authenticate,
-  requireRole("writer"),
   createPieceValidation,
   validate,
   createPiece,
@@ -82,7 +79,6 @@ router.patch(
 router.post(
   "/:pieceId/analysis/draft",
   authenticate,
-  requireRole("writer"),
   draftAnalysisValidation,
   validate,
   draftAnalysis,

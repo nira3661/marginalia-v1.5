@@ -5,9 +5,9 @@ import { Wordmark } from "@/components/Wordmark";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 
-/** Frame for owner-only pages; shows a friendly wall to signed-in non-owners. */
+/** Frame for authenticated user's private studio desk. */
 export function StudioShell({ children, title }: { children: ReactNode; title: string }) {
-  const { user, loading, isWriter, signOut } = useAuth();
+  const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
 
   function handleSignOut() {
@@ -32,11 +32,6 @@ export function StudioShell({ children, title }: { children: ReactNode; title: s
         <div className="mt-8">
           {loading ? (
             <p className="text-sm text-muted-foreground">loading…</p>
-          ) : !isWriter ? (
-            <div className="rounded-xl border border-border p-6 text-sm text-muted-foreground">
-              This archive belongs to its owner — only they can add or edit pieces. You can still{" "}
-              <Link to="/" className="text-primary hover:underline">read everything public</Link>.
-            </div>
           ) : (
             children
           )}
