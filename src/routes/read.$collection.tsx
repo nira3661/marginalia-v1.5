@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { ArrowRight, ListOrdered, Music2, Shuffle, SlidersHorizontal, X } from "lucide-react";
 
 import { Wordmark } from "@/components/Wordmark";
+import { FullscreenToggle } from "@/components/FullscreenToggle";
+import { HeaderAccountMenu } from "@/components/HeaderAccountMenu";
 import { ThemeToggle } from "@/components/reader/ThemeToggle";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
@@ -195,22 +197,9 @@ function CommunityFeed({ collection }: { collection: Collection }) {
         </nav>
 
         <div className="flex items-center gap-2 text-xs">
+          <FullscreenToggle />
           <ThemeToggle current={theme} onSelect={setGlobalTheme} iconOnly />
-          {user ? (
-            <Link
-              to="/studio"
-              className="rounded-full border border-border px-3 py-1.5 text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
-            >
-              My Studio
-            </Link>
-          ) : (
-            <Link
-              to="/auth"
-              className="rounded-full border border-border px-3 py-1.5 text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
-            >
-              sign in
-            </Link>
-          )}
+          <HeaderAccountMenu />
         </div>
       </header>
 

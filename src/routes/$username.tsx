@@ -14,6 +14,8 @@ import {
 import { toast } from "sonner";
 
 import { Wordmark } from "@/components/Wordmark";
+import { FullscreenToggle } from "@/components/FullscreenToggle";
+import { HeaderAccountMenu } from "@/components/HeaderAccountMenu";
 import { ThemeToggle } from "@/components/reader/ThemeToggle";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
@@ -186,30 +188,9 @@ function PublicWriterProfilePage() {
         </div>
 
         <div className="flex items-center gap-2 text-xs">
+          <FullscreenToggle />
           <ThemeToggle current={theme} onSelect={setGlobalTheme} iconOnly />
-          {isOwnProfile ? (
-            <Link
-              to="/studio/profile"
-              className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
-            >
-              <UserCog className="h-3.5 w-3.5" />
-              Edit profile
-            </Link>
-          ) : authUser ? (
-            <Link
-              to="/studio"
-              className="rounded-full border border-border px-3 py-1.5 text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
-            >
-              My Studio
-            </Link>
-          ) : (
-            <Link
-              to="/auth"
-              className="rounded-full border border-border px-3 py-1.5 text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
-            >
-              sign in
-            </Link>
-          )}
+          <HeaderAccountMenu />
         </div>
       </header>
 

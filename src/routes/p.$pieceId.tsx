@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, ListOrdered, MessageCircle, NotebookPen, ScrollT
 import { Wordmark } from "@/components/Wordmark";
 import { AnalysisPanel } from "@/components/reader/AnalysisPanel";
 import { ChatPanel, InkMark } from "@/components/reader/ChatPanel";
+import { FullscreenToggle } from "@/components/FullscreenToggle";
 import { ThemeToggle } from "@/components/reader/ThemeToggle";
 import { MusicPlayer } from "@/components/reader/MusicPlayer";
 import { NotesPanel } from "@/components/reader/NotesPanel";
@@ -269,6 +270,7 @@ function Reader({ piece }: { piece: Piece }) {
         </nav>
 
         <div className="flex items-center gap-2 text-xs">
+          <FullscreenToggle />
           <ThemeToggle current={theme} onSelect={handleThemeSelect} iconOnly />
           <Link
             to="/p/$pieceId"

@@ -5,8 +5,8 @@ import { ArrowRight, Shuffle, ListOrdered } from "lucide-react";
 import { DataRain } from "@/components/DataRain";
 import { Wordmark } from "@/components/Wordmark";
 import { FullscreenToggle } from "@/components/FullscreenToggle";
+import { HeaderAccountMenu } from "@/components/HeaderAccountMenu";
 import { ThemeToggle } from "@/components/reader/ThemeToggle";
-import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
 import { PUBLIC_COLLECTIONS, type Collection } from "@/lib/pieces";
 import type { ReadingOrder } from "@/lib/sequence";
@@ -33,7 +33,6 @@ export const Route = createFileRoute("/")({
 });
 
 function Landing() {
-  const { user, signOut } = useAuth();
   const [order, setOrder] = useState<ReadingOrder>("linear");
   const { theme, setGlobalTheme } = useTheme();
 
@@ -56,6 +55,7 @@ function Landing() {
         <div className="flex items-center gap-2">
           <FullscreenToggle />
           <ThemeToggle current={theme} onSelect={setGlobalTheme} />
+          <HeaderAccountMenu />
         </div>
       </header>
 
@@ -112,25 +112,8 @@ function Landing() {
         </div>
       </main>
 
-      <footer className="relative z-10 flex items-center justify-between px-6 py-3 text-[11px] text-muted-foreground sm:px-8 sm:py-3.5">
+      <footer className="relative z-10 flex items-center justify-center px-6 py-3 text-[11px] text-muted-foreground sm:justify-between sm:px-8 sm:py-3.5">
         <span>© Marginalia — a shared archive</span>
-        {user ? (
-          <div className="flex items-center gap-4">
-            <Link to="/studio/profile" className="hover:text-primary">
-              Edit profile
-            </Link>
-            <Link to="/studio" className="hover:text-primary">
-              My Studio
-            </Link>
-            <button type="button" onClick={signOut} className="hover:text-primary">
-              sign out
-            </button>
-          </div>
-        ) : (
-          <Link to="/auth" className="hover:text-primary">
-            sign in
-          </Link>
-        )}
       </footer>
     </div>
   );
