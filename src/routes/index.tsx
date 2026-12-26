@@ -38,7 +38,7 @@ function Landing() {
   return (
     <div
       className={cn(
-        "relative flex min-h-screen flex-col overflow-hidden transition-colors duration-500",
+        "relative flex min-h-[100dvh] flex-col justify-between transition-colors duration-500 md:h-[100dvh] md:overflow-hidden",
         `theme-${theme}`,
       )}
       data-theme={theme}
@@ -46,26 +46,26 @@ function Landing() {
       <div className="pointer-events-none absolute inset-0 vignette" />
 
       {/* top bar */}
-      <header className="relative z-20 flex items-center justify-between px-6 py-5 sm:px-8">
+      <header className="relative z-20 flex items-center justify-between px-6 py-3 sm:px-8 sm:py-3.5">
         <span className="text-[11px] tracking-[0.25em] text-muted-foreground uppercase font-mono">
           reading room
         </span>
         <ThemeToggle current={theme} onSelect={setGlobalTheme} />
       </header>
 
-      <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 text-center">
+      <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 py-4 text-center">
         <p className="animate-rise text-xs tracking-[0.3em] text-muted-foreground">nira presents</p>
-        <h1 className="animate-rise mt-6 [animation-delay:120ms]">
+        <h1 className="animate-rise mt-2.5 [animation-delay:120ms]">
           <Wordmark className="text-[clamp(3.2rem,13vw,10rem)]" />
         </h1>
-        <p className="animate-rise mt-6 max-w-md font-serif text-xl italic text-paper/85 [animation-delay:240ms]">
+        <p className="animate-rise mt-2.5 max-w-md font-serif text-xl italic text-paper/85 [animation-delay:240ms]">
           an archive of things written, and things worth keeping.
         </p>
-        <p className="animate-rise mt-2 text-xs text-muted-foreground [animation-delay:300ms]">
+        <p className="animate-rise mt-1.5 text-xs text-muted-foreground [animation-delay:300ms]">
           turn your sound on — every piece has its own music.
         </p>
 
-        <div className="animate-rise mt-12 grid w-full max-w-2xl gap-4 sm:grid-cols-2 [animation-delay:420ms]">
+        <div className="animate-rise mt-6 grid w-full max-w-2xl gap-3 sm:grid-cols-2 sm:gap-4 [animation-delay:420ms]">
           {(Object.keys(PUBLIC_COLLECTIONS) as Collection[]).map((c) => (
             <Link
               key={c}
@@ -73,7 +73,7 @@ function Landing() {
               params={{ collection: c }}
               search={{ order, writer: undefined, originalAuthor: undefined, tags: undefined }}
               className={cn(
-                "group relative rounded-full border border-paper/40 px-6 py-4 text-left transition-all",
+                "group relative rounded-full border border-paper/40 px-6 py-3.5 text-left transition-all",
                 "hover:border-primary hover:bg-primary hover:text-primary-foreground",
               )}
             >
@@ -86,7 +86,7 @@ function Landing() {
           ))}
         </div>
 
-        <div className="animate-rise mt-8 inline-flex items-center gap-1 rounded-full border border-border p-1 text-xs [animation-delay:520ms]">
+        <div className="animate-rise mt-5 inline-flex items-center gap-1 rounded-full border border-border p-1 text-xs [animation-delay:520ms]">
           <span className="px-3 text-muted-foreground">next piece:</span>
           {(["linear", "random"] as const).map((o) => (
             <button
@@ -106,7 +106,7 @@ function Landing() {
         </div>
       </main>
 
-      <footer className="relative z-10 flex items-center justify-between px-6 py-5 text-[11px] text-muted-foreground">
+      <footer className="relative z-10 flex items-center justify-between px-6 py-3 text-[11px] text-muted-foreground sm:px-8 sm:py-3.5">
         <span>© Marginalia — a shared archive</span>
         {user ? (
           <div className="flex items-center gap-4">
