@@ -53,7 +53,7 @@ function Landing() {
         </div>
       </header>
 
-      <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 py-4 text-center">
+      <main className="relative z-10 flex flex-1 select-none flex-col items-center justify-center px-6 py-4 text-center">
         <p className="animate-rise text-xs tracking-[0.3em] text-muted-foreground">nira presents</p>
         <h1 className="animate-rise mt-2.5 [animation-delay:120ms]">
           <Wordmark className="text-[clamp(3.2rem,13vw,10rem)]" />

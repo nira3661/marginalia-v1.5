@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { ThemeCursor } from "@/components/ThemeCursor";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -117,7 +118,7 @@ function RootShell({ children }: { children: ReactNode }) {
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                var valid = ['alpine-frost','dark-maroon','listening-room','aged-parchment','indigo-twilight','muted-forest'];
+                var valid = ['alpine-frost','dark-maroon','listening-room','aged-parchment','rose-dusk','indigo-twilight','muted-forest'];
                 var t = localStorage.getItem('marginalia:theme') || 'alpine-frost';
                 if (t === 'classic') t = 'alpine-frost';
                 if (valid.indexOf(t) === -1) t = 'alpine-frost';
@@ -143,10 +144,12 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <ThemeProvider>
-          <ThemeCursor />
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-          <Toaster />
+          <TooltipProvider delayDuration={250}>
+            <ThemeCursor />
+            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <Outlet />
+            <Toaster />
+          </TooltipProvider>
         </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>

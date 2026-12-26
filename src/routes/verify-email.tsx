@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 
+import { DataRain } from "@/components/DataRain";
 import { Wordmark } from "@/components/Wordmark";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
@@ -75,11 +76,13 @@ function VerifyEmailPage() {
   }, [token, refreshAuth]);
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-6">
-      <Link to="/" className="mb-10">
+    <div className="relative isolate flex min-h-screen flex-col items-center justify-center px-6">
+      <DataRain constellation={false} opacity={0.7} />
+      <div className="pointer-events-none fixed inset-0 vignette" />
+      <Link to="/" className="relative z-10 mb-10">
         <Wordmark className="text-5xl" />
       </Link>
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-card/70 p-7 text-center shadow-panel backdrop-blur">
+      <div className="relative z-10 w-full max-w-sm rounded-2xl border border-border bg-card/70 p-7 text-center shadow-panel backdrop-blur">
         {state.status === "verifying" && (
           <>
             <Loader2 className="mx-auto h-7 w-7 animate-spin text-muted-foreground" />

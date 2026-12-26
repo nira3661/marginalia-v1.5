@@ -29,6 +29,14 @@ export function NotesPanel({ pieceId, userId }: { pieceId: string; userId: strin
   }, [note.data]);
 
   useEffect(() => {
+    function handleBeforeUnload(e: BeforeUnloadEvent) {
+      if (dirty.current) e.preventDefault();
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, []);
+
+  useEffect(() => {
     if (!dirty.current) return;
     setState("saving");
     const t = window.setTimeout(async () => {

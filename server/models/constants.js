@@ -11,6 +11,7 @@ export const PIECE_THEMES = [
   "dark-maroon",
   "listening-room",
   "aged-parchment",
+  "rose-dusk",
   "indigo-twilight",
   "muted-forest",
 ];

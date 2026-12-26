@@ -1,6 +1,15 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { render, fireEvent, waitFor, act } from "@testing-library/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { FullscreenToggle } from "@/components/FullscreenToggle";
+
+function renderWithTooltip() {
+  return render(
+    <TooltipProvider>
+      <FullscreenToggle />
+    </TooltipProvider>,
+  );
+}
 
 function setFullscreenApi({
   enabled,
@@ -38,7 +47,7 @@ describe("FullscreenToggle", () => {
 
   it("hides cleanly when fullscreen is not supported", () => {
     setFullscreenApi({ enabled: false });
-    const { container } = render(<FullscreenToggle />);
+    const { container } = renderWithTooltip();
     expect(container.firstChild).toBeNull();
   });
 
@@ -47,7 +56,7 @@ describe("FullscreenToggle", () => {
     const exitFullscreen = vi.fn().mockResolvedValue(undefined);
     setFullscreenApi({ enabled: true, element: null, requestFullscreen, exitFullscreen });
 
-    const { getByRole } = render(<FullscreenToggle />);
+    const { getByRole } = renderWithTooltip();
     const btn = getByRole("button", { name: "Enter fullscreen" });
     expect(btn.getAttribute("aria-pressed")).toBe("false");
 
@@ -76,7 +85,7 @@ describe("FullscreenToggle", () => {
     const requestFullscreen = vi.fn().mockRejectedValue(new Error("blocked"));
     setFullscreenApi({ enabled: true, element: null, requestFullscreen });
 
-    const { getByRole } = render(<FullscreenToggle />);
+    const { getByRole } = renderWithTooltip();
     fireEvent.click(getByRole("button", { name: "Enter fullscreen" }));
     await waitFor(() => {
       expect(requestFullscreen).toHaveBeenCalledTimes(1);

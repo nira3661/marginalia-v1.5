@@ -10,6 +10,22 @@ export const ALPINE_FROST_THEME = {
 export const READER_THEMES = [
   ALPINE_FROST_THEME,
   {
+    value: "aged-parchment",
+    label: "Aged Parchment",
+    description: "Cream linen paper, sepia ink & terracotta",
+    swatch: "bg-palette-parchment",
+    bgHex: "#F5EFE6",
+    accentHex: "#964B32",
+  },
+  {
+    value: "rose-dusk",
+    label: "Rose Dusk",
+    description: "Muted blush linen, rosewood ink & soft dusk",
+    swatch: "bg-palette-rose-dusk",
+    bgHex: "#F4EAE9",
+    accentHex: "#9C5C62",
+  },
+  {
     value: "dark-maroon",
     label: "Dark Maroon",
     description: "Deep wine velvet & crimson rose warmth",
@@ -19,27 +35,11 @@ export const READER_THEMES = [
   },
   {
     value: "listening-room",
-    label: "Listening Room",
-    description: "Pitch black warm charcoal & cadmium orange",
+    label: "Ember Charcoal",
+    description: "Warm charcoal darkness & glowing cadmium ember",
     swatch: "bg-palette-listening",
     bgHex: "#191817",
     accentHex: "#E06D3B",
-  },
-  {
-    value: "aged-parchment",
-    label: "Aged Parchment",
-    description: "Cream linen paper, sepia ink & terracotta",
-    swatch: "bg-palette-parchment",
-    bgHex: "#F5EFE6",
-    accentHex: "#964B32",
-  },
-  {
-    value: "indigo-twilight",
-    label: "Indigo Twilight",
-    description: "Midnight navy, starlight & dusty cobalt",
-    swatch: "bg-palette-indigo",
-    bgHex: "#0F1626",
-    accentHex: "#638ECC",
   },
   {
     value: "muted-forest",
@@ -48,6 +48,14 @@ export const READER_THEMES = [
     swatch: "bg-palette-forest",
     bgHex: "#141C16",
     accentHex: "#689D74",
+  },
+  {
+    value: "indigo-twilight",
+    label: "Indigo Twilight",
+    description: "Midnight navy, starlight & dusty cobalt",
+    swatch: "bg-palette-indigo",
+    bgHex: "#0F1626",
+    accentHex: "#638ECC",
   },
 ] as const;
 
@@ -66,7 +74,11 @@ export function parseLandingTheme(value: unknown): LandingTheme | null {
 }
 
 export function getThemeMeta(theme: ReaderTheme) {
-  return READER_THEMES.find((t) => t.value === theme) ?? READER_THEMES[2];
+  return (
+    READER_THEMES.find((t) => t.value === theme) ??
+    READER_THEMES.find((t) => t.value === DEFAULT_READER_THEME) ??
+    READER_THEMES[0]
+  );
 }
 
 export type LandingTheme = "alpine-frost" | "classic" | ReaderTheme;

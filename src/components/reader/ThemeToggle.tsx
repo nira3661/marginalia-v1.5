@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, Palette } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   READER_THEMES,
   ALPINE_FROST_THEME,
@@ -30,34 +31,50 @@ export function ThemeToggle<T extends LandingTheme = ReaderTheme>({
   const activeMeta = getLandingThemeMeta(current);
   const options = READER_THEMES;
 
+  const triggerButton = (
+    <button
+      type="button"
+      aria-label={`Atmospheric theme: ${activeMeta.label}. Click to change.`}
+      className={cn(
+        iconOnly
+          ? "inline-flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted-foreground transition-all hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          : "inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground transition-all hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+        className,
+      )}
+    >
+      {iconOnly ? (
+        <Palette className="h-3.5 w-3.5" />
+      ) : (
+        <>
+          <span
+            className="h-2.5 w-2.5 rounded-full ring-1 ring-border/60 transition-transform"
+            style={{ backgroundColor: activeMeta.bgHex, borderColor: activeMeta.accentHex }}
+          />
+          <span className="font-serif italic">{activeMeta.label}</span>
+          <Palette className="h-3 w-3 opacity-60" />
+        </>
+      )}
+    </button>
+  );
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={`Atmospheric theme: ${activeMeta.label}. Click to change.`}
-          title={iconOnly ? activeMeta.label : undefined}
-          className={cn(
-            iconOnly
-              ? "inline-flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted-foreground transition-all hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              : "inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground transition-all hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-            className,
-          )}
-        >
-          {iconOnly ? (
-            <Palette className="h-3.5 w-3.5" />
-          ) : (
-            <>
-              <span
-                className="h-2.5 w-2.5 rounded-full ring-1 ring-border/60 transition-transform"
-                style={{ backgroundColor: activeMeta.bgHex, borderColor: activeMeta.accentHex }}
-              />
-              <span className="font-serif italic">{activeMeta.label}</span>
-              <Palette className="h-3 w-3 opacity-60" />
-            </>
-          )}
-        </button>
-      </PopoverTrigger>
+      {iconOnly ? (
+        <Tooltip open={open ? false : undefined}>
+          <TooltipTrigger asChild>
+            <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
+          </TooltipTrigger>
+          <TooltipContent
+            side="bottom"
+            sideOffset={8}
+            className="rounded-full border border-border bg-card/95 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-sm backdrop-blur-md"
+          >
+            Change theme
+          </TooltipContent>
+        </Tooltip>
+      ) : (
+        <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
+      )}
       <PopoverContent
         align="end"
         sideOffset={8}

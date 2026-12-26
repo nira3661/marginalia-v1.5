@@ -6,15 +6,16 @@ describe("reader environments", () => {
   it("offers the named reading environments including alpine-frost", () => {
     expect(READER_THEMES.map(({ value }) => value)).toEqual([
       "alpine-frost",
+      "aged-parchment",
+      "rose-dusk",
       "dark-maroon",
       "listening-room",
-      "aged-parchment",
-      "indigo-twilight",
       "muted-forest",
+      "indigo-twilight",
     ]);
   });
 
-  it("starts in the Listening Room by default", () => {
+  it("starts in Ember Charcoal (listening-room) by default", () => {
     expect(DEFAULT_READER_THEME).toBe("listening-room");
   });
 

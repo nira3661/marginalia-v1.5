@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileAudio, Globe, Link2, Lock, Music2, Trash2, Upload, Wand2, X, EyeOff, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
+import { UnsavedChangesGuard } from "@/components/UnsavedChangesGuard";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -88,14 +89,6 @@ export function PieceForm({
   const savedRef = useRef(false);
 
   const dirty = file !== null || tagInput.trim().length > 0 || JSON.stringify(form) !== JSON.stringify(start);
-
-  useEffect(() => {
-    function warn(e: BeforeUnloadEvent) {
-      if (dirty && !savedRef.current) e.preventDefault();
-    }
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -317,6 +310,16 @@ export function PieceForm({
       }}
       noValidate
     >
+      <UnsavedChangesGuard
+        when={dirty}
+        bypassRef={savedRef}
+        title={existing ? "Leave without saving changes?" : "Leave without saving this piece?"}
+        description={
+          existing
+            ? "You have unsaved edits to this piece. If you leave now, your changes will be lost."
+            : "You've started writing a new piece. If you leave now, your draft will be lost."
+        }
+      />
       {/* 01 */}
       <Section n="01" title="the piece">
         <div className="grid gap-2">

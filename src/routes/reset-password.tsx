@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { DataRain } from "@/components/DataRain";
 import { Wordmark } from "@/components/Wordmark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,11 +60,13 @@ function ResetPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-6">
-      <Link to="/" className="mb-10">
+    <div className="relative isolate flex min-h-screen flex-col items-center justify-center px-6">
+      <DataRain constellation={false} opacity={0.7} />
+      <div className="pointer-events-none fixed inset-0 vignette" />
+      <Link to="/" className="relative z-10 mb-10">
         <Wordmark className="text-5xl" />
       </Link>
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-card/70 p-7 shadow-panel backdrop-blur">
+      <div className="relative z-10 w-full max-w-sm rounded-2xl border border-border bg-card/70 p-7 shadow-panel backdrop-blur">
         {!token ? (
           <div className="text-center">
             <h1 className="font-serif text-2xl italic">reset link missing</h1>

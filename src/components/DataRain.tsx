@@ -14,6 +14,10 @@ export interface DataRainProps {
   grain?: boolean;
   /** Override film grain opacity (0–1). */
   grainOpacity?: number;
+  /** Show constellation / spider-web cursor links (default true). */
+  constellation?: boolean;
+  /** Overall canvas opacity multiplier (0–1, default 1). */
+  opacity?: number;
   /** Optional extra classes on the outer fixed container. */
   className?: string;
 }
@@ -493,6 +497,8 @@ export function DataRain({
   vignette = false,
   grain = false,
   grainOpacity,
+  constellation = true,
+  opacity = 1,
   className,
 }: DataRainProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -730,14 +736,14 @@ export function DataRain({
       const glowArr = particles.glow;
 
       const tWave = nowMs * 0.00055;
-      const fieldActive = !staticOnly && pointer.strength > 0.02;
+      const fieldActive = constellation && !staticOnly && pointer.strength > 0.02;
 
       // Clear transparently so the page's exact theme background transitions cleanly through.
       ctx.globalCompositeOperation = "source-over";
       ctx.clearRect(0, 0, width, height);
 
       // Soft ambient tint around the active constellation cursor
-      if (!staticOnly && pointer.strength > 0.03) {
+      if (constellation && !staticOnly && pointer.strength > 0.03) {
         const auraRadius = radius * 1.1;
         const auraColor = currentPalette.accent;
         const auraGrad = ctx.createRadialGradient(
@@ -1206,7 +1212,7 @@ export function DataRain({
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       motionQuery?.removeEventListener("change", handleMotionChange);
     };
-  }, [autopilot, idleDelayMs, particleCount]);
+  }, [autopilot, constellation, idleDelayMs, particleCount]);
 
   const effectiveGrainOpacity =
     grainOpacity !== undefined ? clamp01(grainOpacity) : overlayStyle.isDark ? 0.036 : 0.022;
@@ -1220,7 +1226,11 @@ export function DataRain({
         className,
       )}
     >
-      <canvas ref={canvasRef} className="block h-full w-full" />
+      <canvas
+        ref={canvasRef}
+        className="block h-full w-full"
+        style={opacity < 1 ? { opacity: clamp01(opacity) } : undefined}
+      />
 
       {vignette && (
         <div

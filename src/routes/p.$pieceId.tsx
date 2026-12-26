@@ -324,7 +324,7 @@ function Reader({ piece }: { piece: Piece }) {
             by {discoveredCurrent.author.displayName}
           </p>
         ) : null}
-        <div className="animate-rise mt-10 cursor-text whitespace-pre-wrap font-serif text-xl leading-[1.75] text-paper/90 [animation-delay:220ms] sm:text-[1.35rem]">
+        <div className="animate-rise mt-10 cursor-text select-text whitespace-pre-wrap font-serif text-xl leading-[1.75] text-paper/90 [animation-delay:220ms] sm:text-[1.35rem]">
           {piece.body}
         </div>
         <div className="mt-16 flex items-center justify-between border-t border-border pt-6 text-xs text-muted-foreground">

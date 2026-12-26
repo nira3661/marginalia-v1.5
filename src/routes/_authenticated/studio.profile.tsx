@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 
 import { StudioShell } from "@/components/studio/StudioShell";
+import { UnsavedChangesGuard } from "@/components/UnsavedChangesGuard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -78,6 +79,24 @@ function EditProfilePage() {
   const [usernameError, setUsernameError] = useState<string | null>(null);
   const [linksError, setLinksError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [baseline, setBaseline] = useState<string | null>(null);
+
+  const serializeProfile = (values: {
+    displayName: string;
+    username: string;
+    bio: string;
+    avatarUrl: string;
+    avatarStoragePath: string;
+    links: ProfileLink[];
+  }) =>
+    JSON.stringify({
+      displayName: values.displayName,
+      username: values.username,
+      bio: values.bio,
+      avatarUrl: values.avatarUrl,
+      avatarStoragePath: values.avatarStoragePath,
+      links: values.links.map((item) => ({ label: item.label, url: item.url })),
+    });
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -88,17 +107,29 @@ function EditProfilePage() {
   useEffect(() => {
     if (!user || initializedForUser.current === user.id) return;
     initializedForUser.current = user.id;
-    setDisplayName(user.displayName ?? "");
-    setUsername(user.username ?? "");
-    setBio(user.bio ?? "");
-    setAvatarUrl(user.avatarUrl ?? "");
-    setAvatarStoragePath(user.avatarStoragePath ?? "");
-    setLinks(
-      Array.isArray(user.links)
+    const initial = {
+      displayName: user.displayName ?? "",
+      username: user.username ?? "",
+      bio: user.bio ?? "",
+      avatarUrl: user.avatarUrl ?? "",
+      avatarStoragePath: user.avatarStoragePath ?? "",
+      links: Array.isArray(user.links)
         ? user.links.map((item) => ({ label: item.label, url: item.url }))
         : [],
-    );
+    };
+    setDisplayName(initial.displayName);
+    setUsername(initial.username);
+    setBio(initial.bio);
+    setAvatarUrl(initial.avatarUrl);
+    setAvatarStoragePath(initial.avatarStoragePath);
+    setLinks(initial.links);
+    setBaseline(serializeProfile(initial));
   }, [user]);
+
+  const dirty =
+    baseline !== null &&
+    serializeProfile({ displayName, username, bio, avatarUrl, avatarStoragePath, links }) !==
+      baseline;
 
   const normalizedUsername = username.trim().toLowerCase();
   const usernameReserved =
@@ -230,13 +261,26 @@ function EditProfilePage() {
         links: cleanedLinks,
       });
 
+      const nextLinks = Array.isArray(res.user.links)
+        ? res.user.links.map((item) => ({ label: item.label, url: item.url }))
+        : [];
       updateUser(res.user);
       setDisplayName(res.user.displayName ?? "");
       setUsername(res.user.username ?? "");
       setBio(res.user.bio ?? "");
       setAvatarUrl(res.user.avatarUrl ?? "");
       setAvatarStoragePath(res.user.avatarStoragePath ?? "");
-      setLinks(Array.isArray(res.user.links) ? res.user.links : []);
+      setLinks(nextLinks);
+      setBaseline(
+        serializeProfile({
+          displayName: res.user.displayName ?? "",
+          username: res.user.username ?? "",
+          bio: res.user.bio ?? "",
+          avatarUrl: res.user.avatarUrl ?? "",
+          avatarStoragePath: res.user.avatarStoragePath ?? "",
+          links: nextLinks,
+        }),
+      );
       setSavedAt(Date.now());
 
       const handlesToInvalidate = new Set(
@@ -264,6 +308,11 @@ function EditProfilePage() {
 
   return (
     <StudioShell title="edit profile">
+      <UnsavedChangesGuard
+        when={dirty}
+        title="Leave without saving profile?"
+        description="You have unsaved changes to your profile. If you leave now, your edits will be lost."
+      />
       <p className="text-sm text-muted-foreground">
         Shape how your name, portrait, and notes appear on your public writer page.
       </p>

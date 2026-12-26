@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Eye, EyeOff, Mail } from "lucide-react";
 import { toast } from "sonner";
 
+import { DataRain } from "@/components/DataRain";
 import { Wordmark } from "@/components/Wordmark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -134,11 +135,13 @@ function AuthPage() {
 
   if (pendingVerificationEmail) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center px-6">
-        <Link to="/" className="mb-10">
+      <div className="relative isolate flex min-h-screen flex-col items-center justify-center px-6">
+        <DataRain constellation={false} opacity={0.7} />
+        <div className="pointer-events-none fixed inset-0 vignette" />
+        <Link to="/" className="relative z-10 mb-10">
           <Wordmark className="text-5xl" />
         </Link>
-        <div className="w-full max-w-sm rounded-2xl border border-border bg-card/70 p-7 text-center shadow-panel backdrop-blur">
+        <div className="relative z-10 w-full max-w-sm rounded-2xl border border-border bg-card/70 p-7 text-center shadow-panel backdrop-blur">
           <Mail className="mx-auto h-8 w-8 text-primary" aria-hidden="true" />
           <h1 className="mt-4 font-serif text-2xl italic">check your email</h1>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
@@ -180,11 +183,13 @@ function AuthPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-6">
-      <Link to="/" className="mb-10">
+    <div className="relative isolate flex min-h-screen flex-col items-center justify-center px-6">
+      <DataRain constellation={false} opacity={0.7} />
+      <div className="pointer-events-none fixed inset-0 vignette" />
+      <Link to="/" className="relative z-10 mb-10">
         <Wordmark className="text-5xl" />
       </Link>
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-card/70 p-7 shadow-panel backdrop-blur">
+      <div className="relative z-10 w-full max-w-sm rounded-2xl border border-border bg-card/70 p-7 shadow-panel backdrop-blur">
         <h1 className="font-serif text-2xl italic">
           {mode === "signin" ? "welcome back" : "create an account"}
         </h1>
