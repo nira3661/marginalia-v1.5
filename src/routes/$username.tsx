@@ -186,7 +186,7 @@ function PublicWriterProfilePage() {
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          <ThemeToggle current={theme} onSelect={setGlobalTheme} />
+          <ThemeToggle current={theme} onSelect={setGlobalTheme} iconOnly />
           {isOwnProfile ? (
             <Link
               to="/studio/profile"

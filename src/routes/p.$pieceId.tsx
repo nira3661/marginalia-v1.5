@@ -269,7 +269,7 @@ function Reader({ piece }: { piece: Piece }) {
         </nav>
 
         <div className="flex items-center gap-2 text-xs">
-          <ThemeToggle current={theme} onSelect={handleThemeSelect} />
+          <ThemeToggle current={theme} onSelect={handleThemeSelect} iconOnly />
           <Link
             to="/p/$pieceId"
             params={{ pieceId: piece.id }}

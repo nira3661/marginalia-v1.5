@@ -195,7 +195,7 @@ function CommunityFeed({ collection }: { collection: Collection }) {
         </nav>
 
         <div className="flex items-center gap-2 text-xs">
-          <ThemeToggle current={theme} onSelect={setGlobalTheme} />
+          <ThemeToggle current={theme} onSelect={setGlobalTheme} iconOnly />
           {user ? (
             <Link
               to="/studio"

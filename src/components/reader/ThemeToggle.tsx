@@ -16,12 +16,14 @@ interface ThemeToggleProps<T extends LandingTheme = ReaderTheme> {
   onSelect: (theme: T) => void;
   allowAlpineFrost?: boolean;
   allowClassic?: boolean;
+  iconOnly?: boolean;
   className?: string;
 }
 
 export function ThemeToggle<T extends LandingTheme = ReaderTheme>({
   current,
   onSelect,
+  iconOnly = false,
   className,
 }: ThemeToggleProps<T>) {
   const [open, setOpen] = useState(false);
@@ -34,17 +36,26 @@ export function ThemeToggle<T extends LandingTheme = ReaderTheme>({
         <button
           type="button"
           aria-label={`Atmospheric theme: ${activeMeta.label}. Click to change.`}
+          title={iconOnly ? activeMeta.label : undefined}
           className={cn(
-            "inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground transition-all hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+            iconOnly
+              ? "inline-flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted-foreground transition-all hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              : "inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground transition-all hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
             className,
           )}
         >
-          <span
-            className="h-2.5 w-2.5 rounded-full ring-1 ring-border/60 transition-transform"
-            style={{ backgroundColor: activeMeta.bgHex, borderColor: activeMeta.accentHex }}
-          />
-          <span className="font-serif italic">{activeMeta.label}</span>
-          <Palette className="h-3 w-3 opacity-60" />
+          {iconOnly ? (
+            <Palette className="h-3.5 w-3.5" />
+          ) : (
+            <>
+              <span
+                className="h-2.5 w-2.5 rounded-full ring-1 ring-border/60 transition-transform"
+                style={{ backgroundColor: activeMeta.bgHex, borderColor: activeMeta.accentHex }}
+              />
+              <span className="font-serif italic">{activeMeta.label}</span>
+              <Palette className="h-3 w-3 opacity-60" />
+            </>
+          )}
         </button>
       </PopoverTrigger>
       <PopoverContent
