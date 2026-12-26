@@ -48,8 +48,17 @@ export type DiscoverPiecesParams = {
   writer?: string | undefined;
   originalAuthor?: string | undefined;
   tags?: string[] | undefined;
+  q?: string | undefined;
   order?: DiscoverOrder | undefined;
   limit?: number | undefined;
+  page?: number | undefined;
+};
+
+export type DiscoverPiecesPage = {
+  pieces: DiscoveredPiece[];
+  total: number;
+  page: number;
+  hasMore: boolean;
 };
 
 export type TagFacet = {
@@ -158,18 +167,20 @@ export async function fetchSequence(
   return res.ids ?? [];
 }
 
-/** Public community discovery pieces. Always scoped to visibility: "public" by the server. */
-export async function fetchDiscoverPieces(
+/** Public community discovery page with pagination metadata. */
+export async function fetchDiscoverPage(
   params: DiscoverPiecesParams = {},
-): Promise<DiscoveredPiece[]> {
+): Promise<DiscoverPiecesPage> {
   const qs = new URLSearchParams();
   if (params.collection) qs.set("collection", params.collection);
   if (params.writer?.trim()) qs.set("writer", params.writer.trim());
   if (params.originalAuthor?.trim()) qs.set("originalAuthor", params.originalAuthor.trim());
+  if (params.q?.trim()) qs.set("q", params.q.trim());
   const normalizedTags = params.tags ? normalizeTags(params.tags) : [];
   if (normalizedTags.length > 0) qs.set("tags", normalizedTags.join(","));
   if (params.order) qs.set("order", params.order);
   if (typeof params.limit === "number") qs.set("limit", String(params.limit));
+  if (typeof params.page === "number") qs.set("page", String(params.page));
 
   const queryString = qs.toString();
   const path = queryString ? `/pieces/discover?${queryString}` : "/pieces/discover";
@@ -178,9 +189,26 @@ export async function fetchDiscoverPieces(
     collection: Collection;
     order: DiscoverOrder;
     count: number;
+    total?: number;
+    page?: number;
+    hasMore?: boolean;
     pieces: DiscoveredPiece[];
   }>(path);
-  return res.pieces ?? [];
+  const pieces = res.pieces ?? [];
+  return {
+    pieces,
+    total: res.total ?? pieces.length,
+    page: res.page ?? 1,
+    hasMore: Boolean(res.hasMore),
+  };
+}
+
+/** Public community discovery pieces. Always scoped to visibility: "public" by the server. */
+export async function fetchDiscoverPieces(
+  params: DiscoverPiecesParams = {},
+): Promise<DiscoveredPiece[]> {
+  const page = await fetchDiscoverPage(params);
+  return page.pieces;
 }
 
 /** Public filter facets (tags ordered by popularity, writers, originalAuthors) for a collection. */
@@ -205,4 +233,16 @@ export async function fetchFilterOptions(collection: Collection): Promise<Filter
 export function excerpt(text: string, length = 160): string {
   const clean = text.replace(/\s+/g, " ").trim();
   return clean.length > length ? `${clean.slice(0, length - 1)}…` : clean;
+}
+
+/**
+ * Display heading for archive/profile/studio cards: uses the piece title when set,
+ * otherwise falls back to the opening words of the piece before "untitled".
+ */
+export function pieceDisplayTitle(piece: Pick<Piece, "title" | "body">, maxLength = 48): string {
+  const title = piece.title.trim();
+  if (title) return title;
+  const firstLine = (piece.body || "").split(/\r?\n/).find((line) => line.trim())?.trim() ?? "";
+  if (!firstLine) return "untitled";
+  return firstLine.length > maxLength ? `${firstLine.slice(0, maxLength - 1).trimEnd()}…` : firstLine;
 }

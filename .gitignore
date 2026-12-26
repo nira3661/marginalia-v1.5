@@ -43,3 +43,6 @@ server/.env.*
 # Local uploads & backend dependencies
 server/uploads/
 server/node_modules/
+
+# Private developer-only notes (never commit or upload)
+DEV_NOTES.md

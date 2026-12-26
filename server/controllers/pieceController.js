@@ -114,6 +114,18 @@ export const discoverValidation = [
     .isInt({ min: 1, max: 100 })
     .withMessage("limit must be an integer between 1 and 100")
     .toInt(),
+  query("page")
+    .optional()
+    .isInt({ min: 1 })
+    .withMessage("page must be a positive integer")
+    .toInt(),
+  query("q")
+    .optional()
+    .isString()
+    .withMessage("q must be a string")
+    .trim()
+    .isLength({ max: 200 })
+    .withMessage("Keep search query under 200 characters"),
 ];
 
 export const filtersValidation = [
@@ -131,10 +143,9 @@ export const mineValidation = [
 
 const requiredCreateTagsValidation = [
   body("tags")
+    .optional()
     .isArray()
-    .withMessage("Add at least one tag for this piece")
-    .custom((val) => normalizeTags(val).length > 0)
-    .withMessage("Add at least one tag for this piece"),
+    .withMessage("tags must be an array of strings"),
   body("tags.*")
     .if(body("tags").isArray())
     .isString()
@@ -147,9 +158,7 @@ const requiredUpdateTagsValidation = [
   body("tags")
     .optional()
     .isArray()
-    .withMessage("tags must be an array of strings")
-    .custom((val) => normalizeTags(val).length > 0)
-    .withMessage("Add at least one tag for this piece"),
+    .withMessage("tags must be an array of strings"),
   body("tags.*")
     .if(body("tags").isArray())
     .isString()
@@ -510,6 +519,12 @@ async function buildPiecePayload(bodyData, userId, existing = null) {
     throw new AppError("original_author is required for 'loved' collection pieces", 400);
   }
 
+  const effectiveVisibility = payload.visibility ?? existing?.visibility ?? "public";
+  const effectiveTags = "tags" in payload ? payload.tags : normalizeTags(existing?.tags ?? []);
+  if (effectiveVisibility === "public" && effectiveTags.length === 0) {
+    throw new AppError("Add at least one tag before publishing a public piece", 400);
+  }
+
   return payload;
 }
 
@@ -566,6 +581,8 @@ export async function discoverPieces(req, res, next) {
     const collection = req.query.collection || "own";
     const order = req.query.order || "in_order";
     const limit = req.query.limit ? Number(req.query.limit) : null;
+    const page = req.query.page ? Number(req.query.page) : 1;
+    const searchText = typeof req.query.q === "string" ? req.query.q.trim() : "";
 
     // Always force public visibility so private/unlisted pieces can never leak.
     const filter = {
@@ -589,17 +606,34 @@ export async function discoverPieces(req, res, next) {
       filter.tags = { $in: parsedTags };
     }
 
+    if (searchText) {
+      const pattern = new RegExp(escapeRegExp(searchText), "i");
+      filter.$or = [
+        { title: pattern },
+        { body: pattern },
+        { original_author: pattern },
+        { source: pattern },
+        { tags: pattern },
+      ];
+    }
+
+    const total = await Piece.countDocuments(filter);
+
     let docs;
+    let hasMore = false;
     if (order === "random") {
       const sampleSize = limit ?? 50;
       docs = await Piece.aggregate([
         { $match: filter },
         { $sample: { size: sampleSize } },
       ]);
+      hasMore = false;
     } else {
       let queryBuilder = Piece.find(filter).sort({ created_at: -1, position: 1 });
       if (limit) {
-        queryBuilder = queryBuilder.limit(limit);
+        const skip = (page - 1) * limit;
+        queryBuilder = queryBuilder.skip(skip).limit(limit);
+        hasMore = skip + limit < total;
       }
       docs = await queryBuilder;
     }
@@ -612,6 +646,9 @@ export async function discoverPieces(req, res, next) {
       collection,
       order,
       count: pieces.length,
+      total,
+      page,
+      hasMore,
       pieces,
     });
   } catch (err) {

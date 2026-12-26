@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { ArrowRight, ListOrdered, Music2, Shuffle, SlidersHorizontal, X } from "lucide-react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, ListOrdered, Music2, Search, Shuffle, SlidersHorizontal, X } from "lucide-react";
 
 import { AmbientDust } from "@/components/AmbientDust";
 import { Wordmark } from "@/components/Wordmark";
@@ -14,10 +14,11 @@ import { useTheme } from "@/hooks/use-theme";
 import {
   PUBLIC_COLLECTIONS,
   excerpt,
-  fetchDiscoverPieces,
+  fetchDiscoverPage,
   fetchFilterOptions,
   normalizeTags,
   parseCollection,
+  pieceDisplayTitle,
   type Collection,
   type DiscoveredPiece,
 } from "@/lib/pieces";
@@ -79,12 +80,21 @@ function CommunityFeedPage() {
   return <CommunityFeed collection={collection} />;
 }
 
+const DISCOVER_PAGE_SIZE = 12;
+
 function CommunityFeed({ collection }: { collection: Collection }) {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { theme, setGlobalTheme } = useTheme();
   const [shuffleSeed, setShuffleSeed] = useState(0);
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedQuery(searchInput.trim()), 250);
+    return () => window.clearTimeout(t);
+  }, [searchInput]);
 
   const order: ReadingOrder = search.order ?? "linear";
   const selectedTags = useMemo(
@@ -97,30 +107,44 @@ function CommunityFeed({ collection }: { collection: Collection }) {
     queryFn: () => fetchFilterOptions(collection),
   });
 
-  const piecesQuery = useQuery({
+  const piecesQuery = useInfiniteQuery({
     queryKey: [
       "discover-pieces",
       collection,
       search.writer ?? "",
       collection === "loved" ? (search.originalAuthor ?? "") : "",
       selectedTags.join(","),
+      debouncedQuery,
       order,
       shuffleSeed,
     ],
-    queryFn: () =>
-      fetchDiscoverPieces({
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      fetchDiscoverPage({
         collection,
         writer: search.writer,
         originalAuthor: collection === "loved" ? search.originalAuthor : undefined,
         tags: selectedTags,
+        q: debouncedQuery || undefined,
         order: order === "random" ? "random" : "in_order",
+        limit: order === "random" ? 50 : DISCOVER_PAGE_SIZE,
+        page: pageParam,
       }),
+    getNextPageParam: (lastPage) =>
+      order === "linear" && lastPage.hasMore ? lastPage.page + 1 : undefined,
   });
 
   const filterOptions = filtersQuery.data;
-  const pieces = piecesQuery.data ?? [];
+  const pieces = useMemo(
+    () => piecesQuery.data?.pages.flatMap((page) => page.pieces) ?? [],
+    [piecesQuery.data],
+  );
+  const totalCount = piecesQuery.data?.pages[0]?.total ?? pieces.length;
   const hasFilters = Boolean(
-    search.writer || (collection === "loved" && search.originalAuthor) || selectedTags.length > 0,
+    search.writer ||
+      (collection === "loved" && search.originalAuthor) ||
+      selectedTags.length > 0 ||
+      debouncedQuery,
   );
 
   function updateSearch(patch: {
@@ -150,6 +174,8 @@ function CommunityFeed({ collection }: { collection: Collection }) {
   }
 
   function clearFilters() {
+    setSearchInput("");
+    setDebouncedQuery("");
     updateSearch({ writer: undefined, originalAuthor: undefined, tags: undefined });
   }
 
@@ -261,6 +287,31 @@ function CommunityFeed({ collection }: { collection: Collection }) {
               ) : null}
             </div>
 
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Search title, words, author, or source…"
+                aria-label="Search pieces"
+                className="h-9 w-full rounded-lg border border-border bg-background/80 pl-9 pr-8 text-xs text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary"
+              />
+              {searchInput ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput("");
+                    setDebouncedQuery("");
+                  }}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              ) : null}
+            </div>
+
             <div
               className={cn(
                 "grid gap-3 sm:grid-cols-2",
@@ -338,7 +389,9 @@ function CommunityFeed({ collection }: { collection: Collection }) {
             <span className="text-xs text-muted-foreground">
               {piecesQuery.isLoading
                 ? "loading pieces…"
-                : `${pieces.length} ${pieces.length === 1 ? "piece" : "pieces"}`}
+                : pieces.length < totalCount
+                  ? `showing ${pieces.length} of ${totalCount} pieces`
+                  : `${totalCount} ${totalCount === 1 ? "piece" : "pieces"}`}
             </span>
 
             <div className="inline-flex items-center gap-1 rounded-full border border-border p-1 text-xs">
@@ -420,19 +473,35 @@ function CommunityFeed({ collection }: { collection: Collection }) {
               </div>
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {pieces.map((piece) => (
-                <PieceCard
-                  key={piece.id}
-                  piece={piece}
-                  collection={collection}
-                  order={order}
-                  writer={search.writer}
-                  originalAuthor={collection === "loved" ? search.originalAuthor : undefined}
-                  tags={selectedTags.length > 0 ? selectedTags.join(",") : undefined}
-                />
-              ))}
-            </div>
+            <>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {pieces.map((piece) => (
+                  <PieceCard
+                    key={piece.id}
+                    piece={piece}
+                    collection={collection}
+                    order={order}
+                    writer={search.writer}
+                    originalAuthor={collection === "loved" ? search.originalAuthor : undefined}
+                    tags={selectedTags.length > 0 ? selectedTags.join(",") : undefined}
+                  />
+                ))}
+              </div>
+              {piecesQuery.hasNextPage ? (
+                <div className="mt-8 flex justify-center">
+                  <button
+                    type="button"
+                    disabled={piecesQuery.isFetchingNextPage}
+                    onClick={() => void piecesQuery.fetchNextPage()}
+                    className="rounded-full border border-border bg-card/60 px-6 py-2 text-xs text-foreground transition-colors hover:border-primary hover:bg-primary/10 disabled:opacity-50"
+                  >
+                    {piecesQuery.isFetchingNextPage
+                      ? "loading more…"
+                      : `load more (${totalCount - pieces.length} left)`}
+                  </button>
+                </div>
+              ) : null}
+            </>
           )}
         </section>
       </main>
@@ -476,7 +545,7 @@ function PieceCard({
       <div>
         <div className="flex items-start justify-between gap-3">
           <h2 className="font-serif text-2xl font-light italic leading-snug text-paper transition-colors group-hover:text-primary">
-            {piece.title || "untitled"}
+            {pieceDisplayTitle(piece)}
           </h2>
           <ArrowRight className="mt-1.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" />
         </div>

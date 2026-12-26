@@ -31,7 +31,7 @@ import {
 } from "@/lib/audio-compress";
 import { MAX_AUDIO_BYTES, MAX_AUDIO_MB, isValidAudioUrl, resolveMusicSrc } from "@/lib/music";
 import { COLLECTIONS, VISIBILITY, fetchFilterOptions, normalizeTags, type Collection, type Piece, type PiecePayload, type Visibility } from "@/lib/pieces";
-import { READER_THEMES, DEFAULT_READER_THEME, parseReaderTheme, type ReaderTheme } from "@/lib/reader-themes";
+import { READER_THEMES, parseReaderTheme, type ReaderTheme } from "@/lib/reader-themes";
 import { cn } from "@/lib/utils";
 
 type MusicMode = "none" | "upload" | "link";
@@ -62,7 +62,7 @@ function initialState(existing: Piece | undefined, note: string, collection: Col
     source: existing?.source ?? "",
     body: existing?.body ?? "",
     tags: normalizeTags(existing?.tags ?? []),
-    theme: parseReaderTheme(existing?.theme) ?? (existing ? "" : DEFAULT_READER_THEME),
+    theme: parseReaderTheme(existing?.theme) ?? "",
     musicMode: existing?.music_storage_path ? "upload" : existing?.music_url ? "link" : "none",
     musicUrl: existing?.music_url ?? "",
     musicTitle: existing?.music_title ?? "",
@@ -85,9 +85,16 @@ export function PieceForm({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const start = useMemo(() => initialState(existing, existingNote, initialCollection), [existing, existingNote, initialCollection]);
+  const draftStorageKey = `marginalia:draft:${existing?.id ?? "new"}`;
   const [form, setForm] = useState<FormState>(start);
   const [tagInput, setTagInput] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [reusedUpload, setReusedUpload] = useState<{
+    storage_path: string;
+    url: string;
+    original_name: string;
+  } | null>(null);
+  const [recoverableDraft, setRecoverableDraft] = useState<FormState | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
   const [compressProgress, setCompressProgress] = useState<number | null>(null);
@@ -95,6 +102,65 @@ export function PieceForm({
   const [dragOver, setDragOver] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const savedRef = useRef(false);
+
+  const myUploadsQuery = useQuery({
+    queryKey: ["my-uploads", "music", user?.id],
+    enabled: Boolean(user && form.musicMode === "upload"),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const res = await apiFetch<{
+        status: string;
+        uploads: Array<{
+          id: string;
+          storage_path: string;
+          url: string;
+          original_name: string;
+          size: number;
+        }>;
+      }>("/uploads/mine?bucket=music");
+      return res.uploads ?? [];
+    },
+  });
+
+  // Load any autosaved draft on mount (never overwrites silently).
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = window.localStorage.getItem(draftStorageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<FormState>;
+      if (parsed && typeof parsed.body === "string" && JSON.stringify(parsed) !== JSON.stringify(start)) {
+        setRecoverableDraft({ ...start, ...parsed });
+      }
+    } catch {
+      // ignore corrupted draft
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftStorageKey]);
+
+  // Autosave form changes quietly to localStorage.
+  useEffect(() => {
+    if (typeof window === "undefined" || savedRef.current) return;
+    if (JSON.stringify(form) === JSON.stringify(start)) return;
+    const t = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(draftStorageKey, JSON.stringify(form));
+      } catch {
+        // ignore storage quota errors
+      }
+    }, 600);
+    return () => window.clearTimeout(t);
+  }, [form, start, draftStorageKey]);
+
+  function clearSavedDraft() {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.removeItem(draftStorageKey);
+    } catch {
+      // ignore
+    }
+    setRecoverableDraft(null);
+  }
 
   const filtersQuery = useQuery({
     queryKey: ["piece-filters", form.collection],
@@ -107,7 +173,11 @@ export function PieceForm({
     return ranked.filter((tag) => !form.tags.includes(tag)).slice(0, 8);
   }, [filtersQuery.data?.tags, form.tags]);
 
-  const dirty = file !== null || tagInput.trim().length > 0 || JSON.stringify(form) !== JSON.stringify(start);
+  const dirty =
+    file !== null ||
+    reusedUpload !== null ||
+    tagInput.trim().length > 0 ||
+    JSON.stringify(form) !== JSON.stringify(start);
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -187,11 +257,11 @@ export function PieceForm({
       e.originalAuthor = "Original author is required for writings you love.";
     }
     const pendingTags = normalizeTags([...form.tags, ...tagInput.split(",")]);
-    if (pendingTags.length === 0) {
-      e.tags = "Add at least one tag for this piece.";
+    if (form.visibility === "public" && pendingTags.length === 0) {
+      e.tags = "Add at least one tag before publishing publicly.";
     }
     if (form.musicMode === "link" && !isValidAudioUrl(form.musicUrl)) e.musicUrl = "Paste a full link starting with https://";
-    if (form.musicMode === "upload" && !file && !existing?.music_storage_path) e.musicFile = "Choose an audio file, or pick another music option.";
+    if (form.musicMode === "upload" && !file && !reusedUpload && !existing?.music_storage_path) e.musicFile = "Choose an audio file, or pick another music option.";
     return e;
   }
 
@@ -234,9 +304,12 @@ export function PieceForm({
       let storagePath: string | null = null;
       let musicUrl: string | null = null;
       if (form.musicMode === "upload") {
-        storagePath = existing?.music_storage_path ?? null;
-        musicUrl =
-          existing?.music_storage_path && existing?.music_url && isValidAudioUrl(existing.music_url)
+        storagePath = reusedUpload?.storage_path ?? existing?.music_storage_path ?? null;
+        musicUrl = reusedUpload
+          ? isValidAudioUrl(reusedUpload.url)
+            ? reusedUpload.url
+            : null
+          : existing?.music_storage_path && existing?.music_url && isValidAudioUrl(existing.music_url)
             ? existing.music_url
             : null;
         if (file) {
@@ -324,6 +397,7 @@ export function PieceForm({
       }
 
       savedRef.current = true;
+      clearSavedDraft();
       await queryClient.invalidateQueries();
       toast.success(existing ? "Changes saved" : "Piece added to the archive");
       navigate({
@@ -383,6 +457,31 @@ export function PieceForm({
             : "You've started writing a new piece. If you leave now, your draft will be lost."
         }
       />
+      {recoverableDraft ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/40 bg-primary/5 px-4 py-3 text-xs">
+          <span className="text-foreground/90">
+            Found an unsaved local draft from earlier.
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setForm(recoverableDraft);
+                setRecoverableDraft(null);
+                toast.info("Draft restored");
+              }}
+            >
+              Restore draft
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={clearSavedDraft}>
+              Discard
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
       {/* 01 */}
       <Section n="01" title="the piece">
         <div className="grid gap-2">
@@ -425,10 +524,14 @@ export function PieceForm({
 
         <Field
           label="Tags / Genre"
-          required
+          required={form.visibility === "public"}
           error={errors.tags}
           htmlFor="tags"
-          hint="Press Enter or comma to add tags — saved lowercase and trimmed."
+          hint={
+            form.visibility === "public"
+              ? "Press Enter or comma to add tags — saved lowercase and trimmed."
+              : "Optional for private/unlisted drafts — required before publishing publicly."
+          }
         >
           <div
             className={cn(
@@ -541,14 +644,57 @@ export function PieceForm({
                     </span>
                   ) : null}
                 </p>
+              ) : reusedUpload ? (
+                <p className="text-sm">
+                  Reusing: {reusedUpload.original_name || reusedUpload.storage_path}
+                </p>
               ) : existing?.music_storage_path ? (
                 <p className="text-sm">A file is already attached. Drop a new one to replace it.</p>
               ) : (
                 <p className="text-sm">Drop an audio file here, or click to choose</p>
               )}
-              <input ref={fileInput} type="file" accept="audio/*" className="hidden" onChange={(e) => pickFile(e.target.files?.[0])} />
+              <input ref={fileInput} type="file" accept="audio/*" className="hidden" onChange={(e) => { setReusedUpload(null); pickFile(e.target.files?.[0]); }} />
             </div>
             {errors.musicFile ? <p className="mt-2 text-xs text-destructive">{errors.musicFile}</p> : null}
+            {(myUploadsQuery.data ?? []).length > 0 ? (
+              <div className="mt-3 space-y-1.5">
+                <p className="text-[11px] text-muted-foreground">Or reuse a track you already uploaded:</p>
+                <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
+                  {(myUploadsQuery.data ?? []).slice(0, 12).map((u) => {
+                    const active = reusedUpload?.storage_path === u.storage_path;
+                    return (
+                      <button
+                        key={u.id}
+                        type="button"
+                        onClick={() => {
+                          setFile(null);
+                          setReusedUpload({
+                            storage_path: u.storage_path,
+                            url: u.url,
+                            original_name: u.original_name,
+                          });
+                          setErrors((prev) => ({ ...prev, musicFile: undefined }));
+                          if (!form.musicTitle.trim() && u.original_name) {
+                            set("musicTitle", u.original_name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "));
+                          }
+                        }}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] transition-colors",
+                          active
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-background/50 text-muted-foreground hover:border-primary/60 hover:text-foreground",
+                        )}
+                      >
+                        <Music2 className="h-3 w-3" />
+                        <span className="max-w-[180px] truncate">
+                          {u.original_name || "uploaded track"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
           </div>
         ) : null}
 

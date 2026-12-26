@@ -157,13 +157,33 @@
 }
 
 /* Swatch colors */
-.bg-palette-maroon { background-color: #2B1117; }
-.bg-palette-listening { background-color: #191817; }
-.bg-palette-parchment { background-color: #F5EFE6; }
-.bg-palette-indigo { background-color: #0F1626; }
-.bg-palette-forest { background-color: #141C16; }
-.bg-palette-frost { background-color: #F2F4F7; }
-.bg-palette-rose-dusk { background-color: #F4EAE9; }
+.bg-palette-maroon {
+  background-color: #2B1117;
+}
+
+.bg-palette-listening {
+  background-color: #191817;
+}
+
+.bg-palette-parchment {
+  background-color: #F5EFE6;
+}
+
+.bg-palette-indigo {
+  background-color: #0F1626;
+}
+
+.bg-palette-forest {
+  background-color: #141C16;
+}
+
+.bg-palette-frost {
+  background-color: #F2F4F7;
+}
+
+.bg-palette-rose-dusk {
+  background-color: #F4EAE9;
+}
 
 /* Subtle wordmark accent: keeps dark themes untouched while gently deepening light themes */
 .wordmark-accent {
@@ -180,6 +200,406 @@
 [data-theme="rose-dusk"] .wordmark-accent,
 .theme-rose-dusk .wordmark-accent {
   color: color-mix(in oklch, var(--accent) 78%, var(--foreground) 22%);
+}
+
+/* Hero wordmark: ink-settle entrance, slime-passing wave, and straight underline */
+.wordmark-letter--hero {
+  transform-origin: center bottom;
+  animation:
+    wordmark-settle 0.62s cubic-bezier(0.22, 1, 0.36, 1) calc(1.7s + var(--i, 0) * 40ms) backwards,
+    wordmark-slime-wave 1.3s linear calc(2.85s + var(--i, 0) * 0.36s) 1;
+}
+
+.wordmark-flourish-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation:
+    wordmark-draw 0.95s cubic-bezier(0.42, 0, 0.2, 1) 2.15s forwards,
+    wordmark-undraw 1.2s cubic-bezier(0.4, 0, 0.2, 1) 6.9s forwards;
+}
+
+.wordmark-slime-track {
+  opacity: 0;
+  animation: wordmark-slime-appear 0.35s ease 3.05s forwards;
+}
+
+.wordmark-slime {
+  position: relative;
+  left: 2px;
+  transform-origin: center bottom;
+  filter: drop-shadow(0 0 5px color-mix(in oklch, var(--primary) 62%, transparent));
+  /* 1. Glide across line (3.6s) → 2. Pause & softly dissolve into glowing rain motes */
+  animation:
+    wordmark-slime-crawl-path 3.6s linear 3.15s forwards,
+    wordmark-slime-squish 0.9s ease-in-out 3.15s 4,
+    wordmark-slime-dissolve 1.0s ease-in-out 6.9s forwards;
+}
+
+.wordmark-slime-motes {
+  position: absolute;
+  bottom: 4px;
+  right: 8px;
+  width: 24px;
+  height: 10px;
+  pointer-events: none;
+}
+
+.wordmark-slime-mote {
+  position: absolute;
+  top: 0;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--primary) 55%, white 45%);
+  box-shadow: 0 0 6px color-mix(in oklch, var(--primary) 75%, transparent);
+  opacity: 0;
+}
+
+.wordmark-slime-mote--1 {
+  left: 2px;
+  width: 2px;
+  height: 7px;
+  animation: wordmark-mote-drift-1 2.2s cubic-bezier(0.35, 0, 0.7, 1) 7.0s forwards;
+}
+
+.wordmark-slime-mote--2 {
+  left: 8px;
+  width: 2.5px;
+  height: 10px;
+  animation: wordmark-mote-drift-2 2.5s cubic-bezier(0.35, 0, 0.7, 1) 7.08s forwards;
+}
+
+.wordmark-slime-mote--3 {
+  left: 14px;
+  width: 2px;
+  height: 8px;
+  animation: wordmark-mote-drift-3 2.0s cubic-bezier(0.35, 0, 0.7, 1) 7.14s forwards;
+}
+
+.wordmark-slime-mote--4 {
+  left: 19px;
+  width: 1.5px;
+  height: 6px;
+  animation: wordmark-mote-drift-4 2.4s cubic-bezier(0.35, 0, 0.7, 1) 7.2s forwards;
+}
+
+.wordmark-slime-mote--5 {
+  left: 11px;
+  width: 3px;
+  height: 3px;
+  animation: wordmark-mote-drift-5 1.9s ease-out 7.05s forwards;
+}
+
+.wordmark-slime-body {
+  fill: color-mix(in oklch, var(--primary) 58%, white 42%);
+  opacity: 0.94;
+}
+
+.wordmark-slime-sheen {
+  fill: white;
+  opacity: 0.82;
+}
+
+.wordmark-slime-eye {
+  fill: oklch(0.20 0.03 260 / 88%);
+}
+
+.wordmark-slime-eye-shine {
+  fill: white;
+}
+
+.wordmark-slime-blush {
+  fill: oklch(0.75 0.14 15 / 55%);
+}
+
+.wordmark-slime-drop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wordmark-slime-tail-lag 0.9s ease-in-out 3.15s 4;
+}
+
+@keyframes wordmark-slime-appear {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Smooth 4-stride crawl cleanly to the right tip */
+@keyframes wordmark-slime-crawl-path {
+  0% {
+    left: 2px;
+  }
+
+  8% {
+    left: calc(6% + 1px);
+  }
+
+  20% {
+    left: calc(20% - 4px);
+  }
+
+  33% {
+    left: calc(30% - 8px);
+  }
+
+  46% {
+    left: calc(46% - 13px);
+  }
+
+  58% {
+    left: calc(56% - 16px);
+  }
+
+  71% {
+    left: calc(72% - 21px);
+  }
+
+  84% {
+    left: calc(82% - 24px);
+  }
+
+  100% {
+    left: calc(100% - 28px);
+  }
+}
+
+/* Gentle pause, soft glow bloom, and dissolve into rain motes */
+@keyframes wordmark-slime-dissolve {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    filter: drop-shadow(0 0 5px color-mix(in oklch, var(--primary) 62%, transparent));
+  }
+
+  35% {
+    opacity: 0.95;
+    transform: scale(1.06, 0.96);
+    filter: drop-shadow(0 0 11px color-mix(in oklch, var(--primary) 85%, white 15%)) brightness(1.22);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(0.75) translateY(8px);
+    filter: blur(2.5px) drop-shadow(0 0 14px color-mix(in oklch, var(--primary) 65%, transparent)) brightness(1.3);
+  }
+}
+
+@keyframes wordmark-mote-drift-1 {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+
+  16% {
+    opacity: 0.85;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-8px, 118px);
+  }
+}
+
+@keyframes wordmark-mote-drift-2 {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+
+  14% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(3px, 165px);
+  }
+}
+
+@keyframes wordmark-mote-drift-3 {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+
+  18% {
+    opacity: 0.8;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(11px, 132px);
+  }
+}
+
+@keyframes wordmark-mote-drift-4 {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+
+  20% {
+    opacity: 0.72;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(16px, 150px);
+  }
+}
+
+@keyframes wordmark-mote-drift-5 {
+  0% {
+    opacity: 0;
+    transform: translate(0, -4px) scale(0.7);
+  }
+
+  22% {
+    opacity: 0.95;
+    transform: translate(-3px, 14px) scale(1.1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-12px, 95px) scale(0.5);
+  }
+}
+
+@keyframes wordmark-slime-squish {
+
+  0%,
+  100% {
+    transform: scale(0.94, 1.07);
+  }
+
+  50% {
+    transform: scale(1.16, 0.86);
+  }
+}
+
+@keyframes wordmark-slime-tail-lag {
+
+  0%,
+  100% {
+    transform: translateX(0.9px) scale(0.9);
+    opacity: 0.82;
+  }
+
+  50% {
+    transform: translateX(-2px) scale(0.72);
+    opacity: 0.55;
+  }
+}
+
+@keyframes wordmark-settle {
+  0% {
+    opacity: 0;
+    transform: translateY(0.14em);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Pure sine/cosine sampled wave with linear timing so velocity never stalls between stops */
+@keyframes wordmark-slime-wave {
+
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+
+  12.5% {
+    translate: 0 -0.019em;
+    rotate: 2.26deg;
+  }
+
+  25% {
+    translate: 0 -0.065em;
+    rotate: 3.2deg;
+  }
+
+  37.5% {
+    translate: 0 -0.111em;
+    rotate: 2.26deg;
+  }
+
+  50% {
+    translate: 0 -0.13em;
+    rotate: 0deg;
+  }
+
+  62.5% {
+    translate: 0 -0.111em;
+    rotate: -2.26deg;
+  }
+
+  75% {
+    translate: 0 -0.065em;
+    rotate: -3.2deg;
+  }
+
+  87.5% {
+    translate: 0 -0.019em;
+    rotate: -2.26deg;
+  }
+}
+
+@keyframes wordmark-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes wordmark-undraw {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  75% {
+    opacity: 0.7;
+  }
+
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wordmark-letter--hero {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    translate: none;
+    rotate: none;
+  }
+
+  .wordmark-flourish-path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .wordmark-slime-track {
+    animation: none;
+    opacity: 1;
+  }
+
+  .wordmark-slime,
+  .wordmark-slime-motes {
+    display: none;
+  }
+
+  .wordmark-slime-drop {
+    animation: none;
+    transform: none;
+  }
+
+  .wordmark:hover .wordmark-letter:hover {
+    transform: none;
+  }
 }
 
 /* Vignette overlay - theme-matched circular perimeter deepening across all themes */
@@ -236,8 +656,10 @@
 }
 
 /* Alpine Frost theme (Cool mist paper with soft shadowy perimeter) */
-[data-theme="alpine-frost"], .theme-alpine-frost,
-[data-theme="classic"], .theme-classic {
+[data-theme="alpine-frost"],
+.theme-alpine-frost,
+[data-theme="classic"],
+.theme-classic {
   color-scheme: light;
   --background: oklch(0.968 0.007 248);
   --foreground: oklch(0.129 0.042 264.695);
@@ -261,7 +683,8 @@
 }
 
 /* Atmospheric Themes */
-[data-theme="dark-maroon"], .theme-dark-maroon {
+[data-theme="dark-maroon"],
+.theme-dark-maroon {
   color-scheme: dark;
   --background: oklch(0.20 0.04 15);
   --foreground: oklch(0.92 0.02 15);
@@ -284,7 +707,8 @@
   --ink: oklch(0.20 0.04 15);
 }
 
-[data-theme="listening-room"], .theme-listening-room {
+[data-theme="listening-room"],
+.theme-listening-room {
   color-scheme: dark;
   --background: oklch(0.165 0.006 60);
   --foreground: oklch(0.94 0.014 85);
@@ -307,7 +731,8 @@
   --ink: oklch(0.165 0.006 60);
 }
 
-[data-theme="aged-parchment"], .theme-aged-parchment {
+[data-theme="aged-parchment"],
+.theme-aged-parchment {
   color-scheme: light;
   --background: oklch(0.95 0.015 80);
   --foreground: oklch(0.25 0.02 50);
@@ -330,7 +755,8 @@
   --ink: oklch(0.95 0.015 80);
 }
 
-[data-theme="rose-dusk"], .theme-rose-dusk {
+[data-theme="rose-dusk"],
+.theme-rose-dusk {
   color-scheme: light;
   --background: oklch(0.945 0.017 16);
   --foreground: oklch(0.25 0.032 14);
@@ -353,7 +779,8 @@
   --ink: oklch(0.945 0.017 16);
 }
 
-[data-theme="indigo-twilight"], .theme-indigo-twilight {
+[data-theme="indigo-twilight"],
+.theme-indigo-twilight {
   color-scheme: dark;
   --background: oklch(0.18 0.03 260);
   --foreground: oklch(0.93 0.015 260);
@@ -376,7 +803,8 @@
   --ink: oklch(0.18 0.03 260);
 }
 
-[data-theme="muted-forest"], .theme-muted-forest {
+[data-theme="muted-forest"],
+.theme-muted-forest {
   color-scheme: dark;
   --background: oklch(0.19 0.02 150);
   --foreground: oklch(0.93 0.01 150);
@@ -432,6 +860,7 @@
 
   /* Theme-aware scrollbars for the document and all scrollable inner panels/drawers */
   @supports not selector(::-webkit-scrollbar) {
+
     html,
     body,
     * {
@@ -475,6 +904,7 @@
   }
 
   @supports not selector(::-webkit-scrollbar) {
+
     html:fullscreen,
     html[data-fullscreen="true"] {
       scrollbar-color: transparent var(--color-background);
@@ -513,6 +943,7 @@
 
 /* Tailless theme-aware SVG cursors — desktop / fine-pointer devices only */
 @media (pointer: fine) and (hover: hover) {
+
   html,
   body {
     cursor: var(--cursor-default, default);

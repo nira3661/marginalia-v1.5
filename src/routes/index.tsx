@@ -34,7 +34,7 @@ function Landing() {
   const { theme, setGlobalTheme } = useTheme();
 
   return (
-    <div className="relative isolate flex min-h-[100dvh] flex-col justify-between transition-colors duration-500 md:h-[100dvh] md:overflow-hidden">
+    <div className="relative isolate flex min-h-[100dvh] flex-col justify-between overflow-hidden transition-colors duration-500 md:h-[100dvh]">
       <DataRain />
       <div className="pointer-events-none absolute inset-0 vignette" />
 
@@ -51,18 +51,18 @@ function Landing() {
       </header>
 
       <main className="relative z-10 flex flex-1 select-none flex-col items-center justify-center px-6 py-4 text-center">
-        <p className="animate-rise text-xs tracking-[0.3em] text-muted-foreground">nira presents</p>
-        <h1 className="animate-rise mt-2.5 [animation-delay:120ms]">
-          <Wordmark className="text-[clamp(3.2rem,13vw,10rem)]" />
+        <p className="text-xs tracking-[0.3em] text-muted-foreground">nira presents</p>
+        <h1 className="mt-2.5">
+          <Wordmark variant="hero" className="text-[clamp(3.2rem,13vw,10rem)]" />
         </h1>
-        <p className="animate-rise mt-2.5 max-w-md font-serif text-xl italic text-paper/85 [animation-delay:240ms]">
+        <p className="mt-2.5 max-w-md font-serif text-xl italic text-paper/85">
           an archive of things written, and things worth keeping.
         </p>
-        <p className="animate-rise mt-1.5 text-xs text-muted-foreground [animation-delay:300ms]">
+        <p className="mt-1.5 text-xs text-muted-foreground">
           turn your sound on — every piece has its own music.
         </p>
 
-        <div className="animate-rise mt-6 grid w-full max-w-2xl gap-3 sm:grid-cols-2 sm:gap-4 [animation-delay:420ms]">
+        <div className="mt-6 grid w-full max-w-2xl gap-3 sm:grid-cols-2 sm:gap-4">
           {(Object.keys(PUBLIC_COLLECTIONS) as Collection[]).map((c) => (
             <Link
               key={c}

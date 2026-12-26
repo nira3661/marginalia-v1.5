@@ -22,7 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
 import { ApiError, resolveUploadUrl } from "@/lib/api";
-import { PUBLIC_COLLECTIONS, excerpt, type Collection } from "@/lib/pieces";
+import { PUBLIC_COLLECTIONS, excerpt, pieceDisplayTitle, type Collection } from "@/lib/pieces";
 import {
   estimateReadingTime,
   fetchPublicUser,
@@ -504,7 +504,7 @@ function WritingRow({
       >
         <div className="min-w-0 flex-1">
           <h2 className="font-serif text-2xl font-light italic leading-snug text-paper transition-colors group-hover:text-primary sm:text-[1.65rem]">
-            {piece.title || "untitled"}
+            {pieceDisplayTitle(piece)}
           </h2>
 
           <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground sm:text-[15px]">

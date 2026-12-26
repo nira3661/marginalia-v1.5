@@ -6,7 +6,7 @@
 ![Backend: Render](https://img.shields.io/badge/Backend-Render-46E3B7?style=flat-square&logo=render&logoColor=111)
 ![Database: MongoDB Atlas](https://img.shields.io/badge/Database-MongoDB%20Atlas-47A248?style=flat-square&logo=mongodb&logoColor=white)
 
-A full-stack communal writing archive and distraction-free reading room where writers draft privately, curate pieces they love, pair writings with music, and keep personal margin notes.
+A full-stack communal writing archive and distraction-free reading room where writers draft privately, curate pieces they love, pair writings with compressed ambient music, bookmark favorites, and keep personal margin notes.
 
 ---
 
@@ -25,17 +25,20 @@ Writing, saved excerpts, soundtrack pairings, and private reflections are usuall
 
 - **Authentication & Account Recovery:** Email/password registration and login with `bcryptjs` password hashing and JWT bearer auth, SHA-256-hashed email verification links (with resend cooldown), and password reset flows via webhook (with console fallback in local development). The first registered user atomically receives the `admin` role via `SystemLock`, and every registered user receives the `writer` role.
 - **Writer Profiles & Handles:** Edit display name, unique lowercase `@username` handle (3–30 chars, sparse unique index), bio/about text (up to 1,000 chars), avatar portrait, and optional website/social links at `/studio/profile`. Public writer pages at `/:username` (legacy `/u/:username` redirects cleanly) feature a Medium-inspired vertical writings list, debounced live search (`?q=...`), newest/oldest sorting, dynamic tag filter pills (`availableTags`), reading time estimates, and one-click profile link copying.
-- **My Studio (CRUD & Ordering):** Full create, read, update, and delete workflow for pieces in two collections (`own` and `loved`), visibility controls (`public`, `unlisted`, `private`), drag/arrow reordering (`PATCH /api/pieces/reorder`), and automatic cleanup of replaced/deleted local media files and cascaded notes/marginalia.
-- **Community Archive Feeds:** Browse `/read/own` (**Our Writing**) and `/read/loved` (**Writings We Love**) with filtering by writer, original author (for `loved`), and normalized tags, plus sequential (`in_order`) or shuffled (`random`) reading queues.
+- **My Studio (CRUD, Drafts, Ordering & Saved List):** Full create, read, update, and delete workflow for pieces in two collections (`own` and `loved`), visibility controls (`public`, `unlisted`, `private`), drag/arrow reordering (`PATCH /api/pieces/reorder`), `localStorage` draft auto-save with restore/discard prompt, public-only required tags with one-click popular tag suggestions, a **Saved** reading list tab, reusable previously uploaded track picker, and automatic reference-counted cleanup of unreferenced media files and cascaded notes/marginalia/bookmarks.
+- **Community Archive Feeds (`/read/own`, `/read/loved`):** Browse **Our Writing** and **Writings We Love** with debounced full-text search (`?q=...`), filtering by writer, original author (for `loved`), and a **ranked, prefix-searchable, multi-select tag filter** (sorted highest-to-lowest usage count), paginated `Load more` loading in linear order, or shuffled (`random`) reading queues.
 - **Distraction-Free Reader (`/p/:pieceId`):**
-  - Clean serif typography with keyboard navigation (`←` / `→`) across reading queues and per-piece author-configured default themes.
-  - **Left drawer — Private Notes:** Autosaving per-user notes (`PUT /api/pieces/:pieceId/notes`), visible only to the signed-in reader.
+  - Clean serif typography with reading progress bar, text size (`A− / Aa / A+`) and line-width controls persisted in `localStorage`, fullscreen toggle with auto-hiding scrollbar, keyboard navigation (`←` / `→`) across reading queues, bookmark toggle, and optional per-piece author-configured default themes (defaulting to **Reader's Default**).
+  - **Left drawer — Private Notes & Line Marginalia:** Autosaving general per-user notes (`PUT /api/pieces/:pieceId/notes`) plus private **line-anchored marginalia** (`/api/pieces/:pieceId/marginalia/:lineIndex`) triggered by hovering any line in the piece.
   - **Right drawer — AI Reading Companion:** Streaming conversation scoped to public/unlisted pieces (`POST /api/pieces/:pieceId/chat` / `POST /api/public/chat`).
   - **Bottom drawer — Public Analysis:** Shared commentary note editable by the piece's author, with optional AI drafting (`POST /api/pieces/:pieceId/analysis/draft`).
-  - **Audio Player:** Plays attached background music from uploaded files or external `http(s)` links.
-- **Line-Level Marginalia & Origin Metadata (Backend API):** Express + MongoDB endpoints exist for per-line reader annotations (`/api/pieces/:pieceId/marginalia/:lineIndex`), origin/palimpsest notes (`PATCH /api/pieces/:pieceId/origin`), spoken recitation paths, and cover artwork paths alongside music uploads.
-- **Media Uploads (`multer`):** Authenticated per-user local disk storage under `server/uploads/{music,recitations,cover-art,avatars}/<userId>/<uuid>.<ext>`, served statically at `/uploads/...` with MIME/size limits (50 MB audio, 10 MB cover art, 5 MB raster avatars) and strict ownership checks.
-- **6 Switchable Reading Themes:** *Alpine Frost*, *Dark Maroon*, *Listening Room*, *Aged Parchment*, *Indigo Twilight*, and *Muted Forest* — persisted in `localStorage` with session override support.
+  - **Audio Player:** Plays attached background music from uploaded files (local or S3/B2/R2 CDN) or external `http(s)` links.
+- **Smart Audio Compression & Storage Pipeline:**
+  - In-browser auto-compression to **128 kbps MP3** via Web Audio + lazy-loaded `@breezystack/lamejs` (accepts raw inputs up to 50 MB; skips already-compressed files ≤ 2.5 MB).
+  - **15 MB** per-audio-file stored limit, **9.5 GB** free-tier total quota guard (HTTP `507` with direct-link fallback), **SHA-256 deduplication** with safe reference-counted deletion, and **admin-only** storage warnings (Studio banner + webhook email alerts at 80% and 90%).
+  - Zero-dependency AWS Signature V4 S3 helper supporting direct presigned `PUT` uploads to **Backblaze B2** or **Cloudflare R2** with automatic local disk fallback (`server/uploads/...`).
+- **Security & Hardening:** `helmet` (cross-origin resource policy for `/uploads`), `compression` (skipping streaming `/chat`), `express-rate-limit` (global, auth, chat, and upload limiters), and `multer@2`.
+- **7 Switchable Reading Themes:** *Alpine Frost*, *Dark Maroon*, *Listening Room*, *Aged Parchment*, *Rose Dusk*, *Indigo Twilight*, and *Muted Forest* — persisted in `localStorage` with session override support and theme-matched SVG cursors.
 
 ---
 
@@ -43,8 +46,8 @@ Writing, saved excerpts, soundtrack pairings, and private reflections are usuall
 
 | Layer | Technologies |
 | --- | --- |
-| **Frontend** | React 19, TypeScript, Vite 8, TanStack Start, TanStack Router, TanStack Query, Tailwind CSS v4, Radix UI / shadcn primitives, Lucide React, Sonner |
-| **Backend** | Node.js (ESM), Express 4, `express-validator`, `multer`, `jsonwebtoken`, `bcryptjs`, `cors`, `dotenv` |
+| **Frontend** | React 19, TypeScript, Vite 8, TanStack Start, TanStack Router, TanStack Query, Tailwind CSS v4, Radix UI / shadcn primitives, Lucide React, Sonner, `@breezystack/lamejs` (lazy-loaded) |
+| **Backend** | Node.js (ESM), Express 4, `helmet`, `compression`, `express-rate-limit`, `express-validator`, `multer` 2, `jsonwebtoken`, `bcryptjs`, `cors`, `dotenv`, SigV4 S3 helper (`node:crypto`) |
 | **Database** | MongoDB + Mongoose 8 (string UUID `_id`s exposed as `id`) |
 | **Testing** | Vitest, React Testing Library, jsdom |
 
@@ -85,8 +88,10 @@ erDiagram
     User ||--o{ Piece : "authors"
     User ||--o{ PieceNote : "writes"
     User ||--o{ PieceMarginalia : "annotates"
+    User ||--o{ Bookmark : "saves"
     Piece ||--o{ PieceNote : "has"
     Piece ||--o{ PieceMarginalia : "has"
+    Piece ||--o{ Bookmark : "bookmarked by"
 
     User {
         string _id PK "UUID"
@@ -143,7 +148,7 @@ erDiagram
         string origin_date "YYYY-MM-DD, nullable"
         string origin_location "nullable"
         string analysis "default empty"
-        string theme "default listening-room"
+        string theme "default empty (Reader's Default)"
         string visibility "public | unlisted | private"
         number position "sort order"
         date created_at
@@ -169,6 +174,28 @@ erDiagram
         date created_at
         date updated_at
     }
+
+    Bookmark {
+        string _id PK "UUID"
+        string user_id FK "ref User, unique w/ piece_id"
+        string piece_id FK "ref Piece"
+        date created_at
+    }
+
+    MediaObject {
+        string _id PK "UUID"
+        string bucket "music | recitations | cover-art | avatars"
+        string storage_path UK "bucket+path"
+        string sha256 UK "bucket+sha256"
+        number size "bytes"
+        string mime_type
+        string original_name
+        string provider "local | s3"
+        string public_url
+        string_array owner_ids "authorized uploaders"
+        date created_at
+        date updated_at
+    }
 ```
 
 ### API Route Overview
@@ -182,8 +209,9 @@ erDiagram
 | `/api/pieces` | `GET /sequence`, `GET /discover`, `GET /filters`, `GET /mine`, `PATCH /reorder`, `POST /analysis/draft`, `GET /:pieceId`, `POST /`, `PATCH /:pieceId`, `DELETE /:pieceId`, `PATCH /:pieceId/analysis`, `POST /:pieceId/analysis/draft`, `PATCH /:pieceId/origin`, `POST /:pieceId/chat` |
 | `/api/pieces/:pieceId/notes` | `GET /`, `PUT /`, `DELETE /` (auth) |
 | `/api/pieces/:pieceId/marginalia` | `GET /`, `PUT /:lineIndex`, `DELETE /:lineIndex` (auth) |
+| `/api/bookmarks` | `GET /`, `GET /:pieceId`, `PUT /:pieceId`, `DELETE /:pieceId` (auth) |
 | `/api/notes` | `GET /` (auth, list current user's notes) |
-| `/api/uploads` | `POST /:bucket`, `DELETE /:bucket/*`, `DELETE /:bucket` (auth; buckets: `music`, `recitations`, `cover-art`, `avatars`) |
+| `/api/uploads` | `GET /status` (admin only), `GET /mine`, `POST /:bucket/presign`, `POST /:bucket/complete`, `POST /:bucket`, `DELETE /:bucket/*`, `DELETE /:bucket` (auth; buckets: `music`, `recitations`, `cover-art`, `avatars`) |
 | `/api/public` | `POST /chat` |
 
 ---
@@ -243,6 +271,15 @@ npm run lint       # Run ESLint
 | `EMAIL_WEBHOOK_URL` | Optional. Webhook endpoint for transactional verification/reset emails (logs to console if unset). |
 | `EMAIL_WEBHOOK_SECRET` | Optional. Shared secret included in webhook POST payloads. |
 | `FRONTEND_URL` | Frontend base URL used in verification and password reset email links. |
+| `STORAGE_PROVIDER` | Optional. `local` (default) or `s3` (Backblaze B2, Cloudflare R2, S3-compatible). |
+| `S3_ENDPOINT` | Optional. S3-compatible endpoint URL when `STORAGE_PROVIDER=s3`. |
+| `S3_REGION` | Optional. Region (`auto` for Cloudflare R2, bucket region for B2/S3). |
+| `S3_BUCKET` | Optional. Target object storage bucket name. |
+| `S3_ACCESS_KEY_ID` | Optional. Access key ID for S3-compatible storage. |
+| `S3_SECRET_ACCESS_KEY` | Optional. Secret access key for S3-compatible storage. |
+| `S3_PUBLIC_BASE_URL` | Optional. Public bucket or CDN base URL used for playback links. |
+| `MAX_AUDIO_BYTES` | Optional. Per-audio-file stored cap in bytes (default `15728640` / 15 MB). |
+| `STORAGE_QUOTA_BYTES` | Optional. Total stored media cap in bytes (default `10200547328` / 9.5 GB). |
 
 **Frontend (root `.env` — no `.env.example` currently committed):**
 
@@ -257,7 +294,7 @@ npm run lint       # Run ESLint
 - **Frontend:** Deployed on **Vercel** with `VITE_API_URL` pointing to the backend API URL.
 - **Backend:** Deployed on **Render** with `CORS_ORIGIN` and `FRONTEND_URL` set to the Vercel domain.
 - **Database:** Hosted on **MongoDB Atlas** via `MONGODB_URI`.
-- **Ephemeral Uploads Caveat:** Uploaded files (`music`, `recitations`, `cover-art`, `avatars`) are currently stored on the local filesystem under `server/uploads/`. On Render's free tier, the disk is **ephemeral**, meaning uploaded media files are wiped whenever the service restarts or redeploys.
+- **Media Storage Persistence:** Uploaded files save locally under `server/uploads/` by default (ephemeral on Render's free tier). Set `STORAGE_PROVIDER=s3` and the `S3_*` variables in `server/.env` to switch seamlessly to **Backblaze B2** or **Cloudflare R2** with direct presigned browser uploads.
 
 ---
 

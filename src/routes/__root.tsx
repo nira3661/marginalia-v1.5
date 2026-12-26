@@ -87,14 +87,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "Marginalia — writing, and writing worth keeping" },
+      {
+        name: "description",
+        content: "A shared literary archive of original writing and writing worth keeping, each piece with its own music.",
+      },
+      { name: "author", content: "Marginalia" },
+      { property: "og:title", content: "Marginalia — writing, and writing worth keeping" },
+      {
+        property: "og:description",
+        content: "A shared literary archive of original writing and writing worth keeping, each piece with its own music.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {

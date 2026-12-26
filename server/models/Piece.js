@@ -8,6 +8,7 @@ import {
   normalizeTags,
   normalizeTheme,
 } from "./constants.js";
+import { Bookmark } from "./Bookmark.js";
 import { PieceMarginalia } from "./PieceMarginalia.js";
 import { PieceNote } from "./PieceNote.js";
 
@@ -66,7 +67,7 @@ const pieceSchema = new mongoose.Schema(
     theme: {
       type: String,
       enum: PIECE_THEMES,
-      default: "listening-room",
+      default: "",
       set: normalizeTheme,
     },
     visibility: {
@@ -130,6 +131,7 @@ async function cascadeDeletePiece(doc) {
   if (!doc?._id) return;
 
   await Promise.all([
+    Bookmark.deleteMany({ piece_id: doc._id }),
     PieceNote.deleteMany({ piece_id: doc._id }),
     PieceMarginalia.deleteMany({ piece_id: doc._id }),
     cleanupUnreferencedMedia("music", doc.music_storage_path, { PieceModel: Piece }),

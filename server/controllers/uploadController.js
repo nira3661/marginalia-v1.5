@@ -25,9 +25,11 @@ import {
 } from "../utils/s3.js";
 import {
   assertStorageQuota,
+  checkAndNotifyAdminStorageQuota,
   cleanupUnreferencedMedia,
   getStorageQuotaBytes,
   getTotalStoredBytes,
+  getWarningThreshold,
 } from "../utils/storageQuota.js";
 
 const bucketUploaders = Object.fromEntries(
@@ -118,22 +120,66 @@ export function runBucketUpload(req, res, next) {
 
 /**
  * GET /api/uploads/status
- * Authenticated: reports active storage provider, total usage, quota, and per-file caps.
+ * Admin-only: reports active storage provider, total usage, quota, warning threshold, and per-file caps.
  */
 export async function handleStorageStatus(_req, res, next) {
   try {
     const cfg = getS3Config();
     const usedBytes = await getTotalStoredBytes();
     const quotaBytes = getStorageQuotaBytes();
+    const percentUsed = quotaBytes > 0 ? Math.min(100, (usedBytes / quotaBytes) * 100) : 0;
+    const warningThreshold = getWarningThreshold(usedBytes, quotaBytes);
     return res.json({
       status: "success",
       provider: cfg.provider,
       used_bytes: usedBytes,
       quota_bytes: quotaBytes,
       remaining_bytes: Math.max(0, quotaBytes - usedBytes),
+      percent_used: Math.round(percentUsed * 10) / 10,
+      warning_threshold: warningThreshold,
       max_audio_bytes: MAX_AUDIO_BYTES,
       max_cover_bytes: MAX_COVER_BYTES,
       max_avatar_bytes: MAX_AVATAR_BYTES,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * GET /api/uploads/mine?bucket=music
+ * Authenticated: lists uploaded files owned by (or deduplicated for) the signed-in user
+ * so writers can reuse previously uploaded audio without re-uploading from disk.
+ */
+export async function handleListMyUploads(req, res, next) {
+  try {
+    const rawBucket = typeof req.query.bucket === "string" ? req.query.bucket.trim() : "music";
+    if (!STORAGE_BUCKETS.includes(rawBucket)) {
+      return next(new AppError(`bucket must be one of: ${STORAGE_BUCKETS.join(", ")}`, 400));
+    }
+
+    const docs = await MediaObject.find({
+      bucket: rawBucket,
+      owner_ids: req.user.id,
+    })
+      .sort({ created_at: -1 })
+      .limit(50)
+      .lean();
+
+    return res.json({
+      status: "success",
+      bucket: rawBucket,
+      uploads: docs.map((doc) => ({
+        id: doc._id,
+        bucket: doc.bucket,
+        storage_path: doc.storage_path,
+        url: doc.public_url,
+        original_name: doc.original_name,
+        mime_type: doc.mime_type,
+        size: doc.size,
+        provider: doc.provider,
+        created_at: doc.created_at,
+      })),
     });
   } catch (err) {
     return next(err);
@@ -282,6 +328,7 @@ export async function handleCompleteUpload(req, res, next) {
       userId: req.user.id,
     });
 
+    void checkAndNotifyAdminStorageQuota();
     return res.status(201).json(buildUploadPayload(created));
   } catch (err) {
     return next(err);
@@ -349,6 +396,7 @@ export async function handleUpload(req, res, next) {
       userId: req.user.id,
     });
 
+    void checkAndNotifyAdminStorageQuota();
     return res.status(201).json(buildUploadPayload(created));
   } catch (err) {
     if (storagePath) {

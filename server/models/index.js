@@ -8,6 +8,7 @@ export {
   normalizeTags,
   normalizeTheme,
 } from "./constants.js";
+export { Bookmark } from "./Bookmark.js";
 export { MediaObject } from "./MediaObject.js";
 export { Piece } from "./Piece.js";
 export { PieceMarginalia } from "./PieceMarginalia.js";

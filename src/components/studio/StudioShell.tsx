@@ -2,6 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { HeaderAccountMenu } from "@/components/HeaderAccountMenu";
+import { ProfileDust } from "@/components/ProfileDust";
 import { ThemeToggle } from "@/components/reader/ThemeToggle";
 import { Wordmark } from "@/components/Wordmark";
 import { useAuth } from "@/hooks/use-auth";
@@ -28,10 +29,13 @@ export function StudioShell({
   const { loading } = useAuth();
   const { theme, setGlobalTheme } = useTheme();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isProfile = pathname.startsWith("/studio/profile");
+  const normalizedPath = pathname.replace(/\/+$/, "");
+  const isProfile = normalizedPath.startsWith("/studio/profile");
+  const isStudioHome = normalizedPath === "/studio";
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-hidden transition-colors duration-500">
+    <div className="relative isolate flex min-h-screen flex-col overflow-x-hidden transition-colors duration-500">
+      {isProfile || isStudioHome ? <ProfileDust /> : null}
       <div className="pointer-events-none fixed inset-0 vignette" />
 
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border/60 bg-background/85 px-4 py-4 backdrop-blur sm:grid sm:grid-cols-[1fr_auto_1fr] sm:px-8">

@@ -1,12 +1,23 @@
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, ListOrdered, MessageCircle, NotebookPen, ScrollText, Shuffle, PenLine } from "lucide-react";
+import { ArrowLeft, ArrowRight, ListOrdered, MessageCircle, MessageSquarePlus, NotebookPen, ScrollText, Shuffle, PenLine } from "lucide-react";
 
 import { AmbientDust } from "@/components/AmbientDust";
 import { Wordmark } from "@/components/Wordmark";
 import { AnalysisPanel } from "@/components/reader/AnalysisPanel";
+import { BookmarkButton } from "@/components/reader/BookmarkButton";
 import { ChatPanel, InkMark } from "@/components/reader/ChatPanel";
+import { MarginaliaPanel } from "@/components/reader/MarginaliaPanel";
+import { ReadingProgressBar } from "@/components/reader/ReadingProgressBar";
+import {
+  DEFAULT_READER_PREFS,
+  FONT_SCALE_CLASSES,
+  ReaderTypographyControls,
+  WIDTH_CLASSES,
+  loadReaderPrefs,
+  type ReaderPrefs,
+} from "@/components/reader/ReaderTypographyControls";
 import { FullscreenToggle } from "@/components/FullscreenToggle";
 import { ThemeToggle } from "@/components/reader/ThemeToggle";
 import { MusicPlayer } from "@/components/reader/MusicPlayer";
@@ -24,6 +35,7 @@ import {
   normalizeTags,
   type Collection,
   type Piece,
+  type PieceMarginalia,
 } from "@/lib/pieces";
 import { getPublicPiece } from "@/lib/pieces.functions";
 import { DEFAULT_READER_THEME, parseReaderTheme, type ReaderTheme } from "@/lib/reader-themes";
@@ -134,6 +146,31 @@ function Reader({ piece }: { piece: Piece }) {
   const { user, loading } = useAuth();
   const isAuthor = !!user && user.id === piece.author_id;
   const [panel, setPanel] = useState<Panel>(null);
+  const [notesTab, setNotesTab] = useState<"general" | "lines">("general");
+  const [activeLine, setActiveLine] = useState<{ index: number; text: string } | null>(null);
+  const [readerPrefs, setReaderPrefs] = useState<ReaderPrefs>(DEFAULT_READER_PREFS);
+
+  useEffect(() => {
+    setReaderPrefs(loadReaderPrefs());
+  }, []);
+
+  const marginaliaQuery = useQuery({
+    queryKey: ["marginalia", piece.id, user?.id],
+    enabled: Boolean(user),
+    queryFn: async () => {
+      const res = await apiFetch<{ status: string; marginalia: PieceMarginalia[] }>(
+        `/pieces/${encodeURIComponent(piece.id)}/marginalia`,
+      );
+      return res.marginalia ?? [];
+    },
+  });
+
+  const annotatedLines = useMemo(
+    () => new Set((marginaliaQuery.data ?? []).map((m) => m.line_index)),
+    [marginaliaQuery.data],
+  );
+
+  const pieceLines = useMemo(() => piece.body.split(/\r?\n/), [piece.body]);
 
   const { globalTheme, hydrated, setGlobalTheme, setPageTheme, hasSessionOverride } = useTheme();
 
@@ -248,6 +285,7 @@ function Reader({ piece }: { piece: Piece }) {
 
   return (
     <div className="relative isolate min-h-screen transition-colors duration-500">
+      <ReadingProgressBar />
       <AmbientDust />
       <div className="pointer-events-none fixed inset-0 z-35 vignette" />
 
@@ -256,6 +294,8 @@ function Reader({ piece }: { piece: Piece }) {
         <Link to="/" aria-label="Home"><Wordmark className="text-2xl" /></Link>
 
         <div className="flex items-center gap-2 text-xs">
+          <BookmarkButton pieceId={piece.id} />
+          <ReaderTypographyControls prefs={readerPrefs} onChange={setReaderPrefs} />
           <FullscreenToggle />
           <ThemeToggle current={theme} onSelect={handleThemeSelect} iconOnly />
           <Link
@@ -282,7 +322,12 @@ function Reader({ piece }: { piece: Piece }) {
       </header>
 
       {/* the piece */}
-      <main className="relative z-10 mx-auto max-w-2xl px-6 pb-48 pt-16 sm:px-8 sm:pt-18">
+      <main
+        className={cn(
+          "relative z-10 mx-auto px-6 pb-48 pt-16 sm:px-8 sm:pt-18",
+          WIDTH_CLASSES[readerPrefs.width],
+        )}
+      >
         <p className="animate-rise text-[11px] tracking-[0.25em] text-muted-foreground">
           <Link
             to="/read/$collection"
@@ -321,8 +366,43 @@ function Reader({ piece }: { piece: Piece }) {
             by {discoveredCurrent.author.displayName}
           </p>
         ) : null}
-        <div className="animate-rise mt-10 cursor-text select-text whitespace-pre-wrap font-serif text-xl leading-[1.75] text-paper/90 [animation-delay:220ms] sm:text-[1.35rem]">
-          {piece.body}
+        <div
+          className={cn(
+            "animate-rise mt-10 cursor-text select-text font-serif text-paper/90 [animation-delay:220ms]",
+            FONT_SCALE_CLASSES[readerPrefs.fontScale],
+          )}
+        >
+          {pieceLines.map((line, lineIndex) => {
+            const hasNote = annotatedLines.has(lineIndex);
+            const isBlank = !line.trim();
+            if (isBlank) {
+              return <div key={lineIndex} className="h-[0.9em]" aria-hidden="true" />;
+            }
+            return (
+              <div key={lineIndex} className="group relative pr-7">
+                <p className="whitespace-pre-wrap">{line}</p>
+                {user ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveLine({ index: lineIndex, text: line });
+                      setNotesTab("lines");
+                      setPanel("notes");
+                    }}
+                    aria-label={hasNote ? `View note on line ${lineIndex + 1}` : `Add note on line ${lineIndex + 1}`}
+                    className={cn(
+                      "absolute right-0 top-1 inline-flex h-5 w-5 items-center justify-center rounded-full transition-opacity",
+                      hasNote
+                        ? "text-primary opacity-90 hover:opacity-100"
+                        : "text-muted-foreground/60 opacity-0 hover:text-primary group-hover:opacity-100 focus-visible:opacity-100",
+                    )}
+                  >
+                    <MessageSquarePlus className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
+              </div>
+            );
+          })}
         </div>
         <div className="mt-16 flex items-center justify-between border-t border-border pt-6 text-xs text-muted-foreground">
           <Link
@@ -379,7 +459,46 @@ function Reader({ piece }: { piece: Piece }) {
             <SheetDescription className="text-xs">on “{piece.title || "untitled"}”</SheetDescription>
           </SheetHeader>
           {user ? (
-            <NotesPanel pieceId={piece.id} userId={user.id} />
+            <div className="flex min-h-0 flex-1 flex-col gap-4 pt-2">
+              <div className="inline-flex w-fit rounded-full border border-border p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setNotesTab("general")}
+                  className={cn(
+                    "rounded-full px-3 py-1 transition-colors",
+                    notesTab === "general"
+                      ? "bg-paper text-ink"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  general note
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNotesTab("lines")}
+                  className={cn(
+                    "rounded-full px-3 py-1 transition-colors",
+                    notesTab === "lines"
+                      ? "bg-paper text-ink"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  line notes{annotatedLines.size > 0 ? ` (${annotatedLines.size})` : ""}
+                </button>
+              </div>
+              <div className="min-h-0 flex-1">
+                {notesTab === "general" ? (
+                  <NotesPanel pieceId={piece.id} userId={user.id} />
+                ) : (
+                  <MarginaliaPanel
+                    pieceId={piece.id}
+                    userId={user.id}
+                    activeLine={activeLine}
+                    onClearActiveLine={() => setActiveLine(null)}
+                  />
+                )}
+              </div>
+            </div>
           ) : loading ? null : (
             <div className="flex flex-1 flex-col items-start justify-center gap-4">
               <p className="font-serif text-xl italic leading-relaxed">

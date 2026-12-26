@@ -1,5 +1,6 @@
 import { Router } from "express";
 import authRoutes from "./authRoutes.js";
+import bookmarkRoutes from "./bookmarkRoutes.js";
 import chatRoutes from "./chatRoutes.js";
 import noteRoutes from "./noteRoutes.js";
 import pieceRoutes from "./pieceRoutes.js";
@@ -13,6 +14,7 @@ router.get("/health", (_req, res) => {
 });
 
 router.use("/auth", authRoutes);
+router.use("/bookmarks", bookmarkRoutes);
 router.use("/profile", profileRoutes);
 router.use("/users", userProfileRoutes);
 router.use("/pieces", pieceRoutes);
