@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowDown, ArrowUp, ExternalLink, Eye, Music2, Plus, UserCog } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, Music2, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { StudioShell } from "@/components/studio/StudioShell";
@@ -60,7 +60,11 @@ function Studio() {
   }
 
   return (
-    <StudioShell title="My Studio">
+    <StudioShell
+      title="My Studio"
+      eyebrow="private desk"
+      subtitle="Your drafts and published pieces, arranged in reading order."
+    >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="inline-flex rounded-full border border-border p-1 text-xs">
           {(["own", "loved"] as const).map((c) => (
@@ -77,25 +81,11 @@ function Studio() {
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {user?.username ? (
-            <Button variant="outline" size="sm" asChild>
-              <Link to="/$username" params={{ username: user.username }}>
-                <ExternalLink className="h-3.5 w-3.5" /> view profile
-              </Link>
-            </Button>
-          ) : null}
-          <Button variant="outline" size="sm" asChild>
-            <Link to="/studio/profile">
-              <UserCog className="h-3.5 w-3.5" /> edit profile
-            </Link>
-          </Button>
-          <Button asChild>
-            <Link to="/studio/new" search={{ collection: tab }}>
-              <Plus /> new piece
-            </Link>
-          </Button>
-        </div>
+        <Button asChild>
+          <Link to="/studio/new" search={{ collection: tab }}>
+            <Plus /> new piece
+          </Link>
+        </Button>
       </div>
 
       <p className="mt-6 text-xs text-muted-foreground">

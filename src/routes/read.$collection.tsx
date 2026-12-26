@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ArrowRight, ListOrdered, Music2, Shuffle, SlidersHorizontal, X } from "lucide-react";
 
+import { AmbientDust } from "@/components/AmbientDust";
 import { Wordmark } from "@/components/Wordmark";
 import { FullscreenToggle } from "@/components/FullscreenToggle";
 import { HeaderAccountMenu } from "@/components/HeaderAccountMenu";
@@ -159,7 +160,8 @@ function CommunityFeed({ collection }: { collection: Collection }) {
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-hidden transition-colors duration-500">
+    <div className="relative isolate flex min-h-screen flex-col overflow-x-hidden transition-colors duration-500">
+      <AmbientDust />
       <div className="pointer-events-none fixed inset-0 vignette" />
 
       {/* top nav */}

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { ProfileDust } from "@/components/ProfileDust";
 import { Wordmark } from "@/components/Wordmark";
 import { FullscreenToggle } from "@/components/FullscreenToggle";
 import { HeaderAccountMenu } from "@/components/HeaderAccountMenu";
@@ -21,7 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
 import { ApiError, resolveUploadUrl } from "@/lib/api";
-import { excerpt } from "@/lib/pieces";
+import { PUBLIC_COLLECTIONS, excerpt, type Collection } from "@/lib/pieces";
 import {
   estimateReadingTime,
   fetchPublicUser,
@@ -162,26 +163,34 @@ function PublicWriterProfilePage() {
   const joinLabel = formatJoinDate(profile?.createdAt);
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-hidden transition-colors duration-500">
+    <div className="relative isolate flex min-h-screen flex-col overflow-x-hidden transition-colors duration-500">
+      <ProfileDust />
       <div className="pointer-events-none fixed inset-0 vignette" />
 
-      {/* Top header bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border/60 bg-background/85 px-4 py-3.5 backdrop-blur sm:px-8">
-        <div className="flex items-center gap-4">
-          <Link to="/" aria-label="Home">
-            <Wordmark className="text-2xl" />
-          </Link>
-          <Link
-            to="/read/$collection"
-            params={{ collection: "own" }}
-            search={{ order: undefined, writer: undefined, originalAuthor: undefined, tags: undefined }}
-            className="hidden text-xs text-muted-foreground transition-colors hover:text-foreground sm:inline"
-          >
-            archive
-          </Link>
-        </div>
+      {/* Top header bar matching /read/:collection */}
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border/60 bg-background/85 px-4 py-4 backdrop-blur sm:grid sm:grid-cols-[1fr_auto_1fr] sm:px-8">
+        <Link to="/" aria-label="Home" className="justify-self-start">
+          <Wordmark className="text-2xl" />
+        </Link>
 
-        <div className="flex items-center gap-2 text-xs">
+        <nav
+          className="hidden items-center gap-1 justify-self-center rounded-full border border-border p-1 text-xs sm:flex"
+          aria-label="Collection"
+        >
+          {(["own", "loved"] as Collection[]).map((c) => (
+            <Link
+              key={c}
+              to="/read/$collection"
+              params={{ collection: c }}
+              search={{ order: undefined, writer: undefined, originalAuthor: undefined, tags: undefined }}
+              className="rounded-full px-3.5 py-1.5 text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {PUBLIC_COLLECTIONS[c].label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2 justify-self-end text-xs">
           <FullscreenToggle />
           <ThemeToggle current={theme} onSelect={setGlobalTheme} iconOnly />
           <HeaderAccountMenu />

@@ -15,14 +15,16 @@ import { cn } from "@/lib/utils";
 
 export interface HeaderAccountMenuProps {
   className?: string;
+  /** Show the standalone "My Studio" pill beside the avatar menu (default true). */
+  showStudioLink?: boolean;
 }
 
 /**
- * Cohesive top-right account control for public reading-room headers.
+ * Cohesive top-right account control for headers.
  * - Signed out: quiet bordered "Sign in" pill aligned to h-8.
- * - Signed in: "My Studio" pill + compact circular avatar menu (Edit profile, View profile, Sign out).
+ * - Signed in: optional "My Studio" pill + compact circular avatar menu (Edit profile, View profile, Sign out).
  */
-export function HeaderAccountMenu({ className }: HeaderAccountMenuProps) {
+export function HeaderAccountMenu({ className, showStudioLink = true }: HeaderAccountMenuProps) {
   const { user, signOut } = useAuth();
 
   if (!user) {
@@ -47,14 +49,16 @@ export function HeaderAccountMenu({ className }: HeaderAccountMenuProps) {
 
   return (
     <div className={cn("pointer-events-auto flex shrink-0 items-center gap-2", className)}>
-      <Link
-        to="/studio"
-        className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-background/40 px-3 text-xs font-medium text-foreground/85 backdrop-blur-sm transition-colors hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:px-3.5"
-      >
-        <PenLine className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
-        <span className="hidden sm:inline">My Studio</span>
-        <span className="sm:hidden">Studio</span>
-      </Link>
+      {showStudioLink ? (
+        <Link
+          to="/studio"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-background/40 px-3 text-xs font-medium text-foreground/85 backdrop-blur-sm transition-colors hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:px-3.5"
+        >
+          <PenLine className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
+          <span className="hidden sm:inline">My Studio</span>
+          <span className="sm:hidden">Studio</span>
+        </Link>
+      ) : null}
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

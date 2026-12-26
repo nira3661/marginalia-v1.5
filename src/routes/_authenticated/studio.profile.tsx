@@ -307,17 +307,18 @@ function EditProfilePage() {
   }
 
   return (
-    <StudioShell title="edit profile">
+    <StudioShell
+      title="Edit profile"
+      eyebrow="writer profile"
+      subtitle="Shape how your name, portrait, and notes appear on your public writer page."
+    >
       <UnsavedChangesGuard
         when={dirty}
         title="Leave without saving profile?"
         description="You have unsaved changes to your profile. If you leave now, your edits will be lost."
       />
-      <p className="text-sm text-muted-foreground">
-        Shape how your name, portrait, and notes appear on your public writer page.
-      </p>
 
-      <form onSubmit={handleSubmit} className="mt-8 space-y-8">
+      <form onSubmit={handleSubmit} className="space-y-8">
         {/* Avatar */}
         <section className="flex flex-col gap-5 rounded-2xl border border-border bg-card/35 p-6 sm:flex-row sm:items-center">
           <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border border-border bg-muted">

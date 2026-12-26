@@ -3,6 +3,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, ListOrdered, MessageCircle, NotebookPen, ScrollText, Shuffle, PenLine } from "lucide-react";
 
+import { AmbientDust } from "@/components/AmbientDust";
 import { Wordmark } from "@/components/Wordmark";
 import { AnalysisPanel } from "@/components/reader/AnalysisPanel";
 import { ChatPanel, InkMark } from "@/components/reader/ChatPanel";
@@ -246,7 +247,8 @@ function Reader({ piece }: { piece: Piece }) {
   const otherCollection: Collection = piece.collection === "own" ? "loved" : "own";
 
   return (
-    <div className="relative min-h-screen transition-colors duration-500">
+    <div className="relative isolate min-h-screen transition-colors duration-500">
+      <AmbientDust />
       <div className="pointer-events-none fixed inset-0 z-35 vignette" />
 
       {/* top bar */}
